@@ -280,5 +280,10 @@
   "dos.lifeTip": "Lost after {n} days without a checked step",
   "dos.nextPh": "Next step?",
   "dos.stepDone": "Step done: the folder is renewed",
-  "dos.lifeLeft": "Lost in {n} d unless a step is checked"
+  "dos.lifeLeft": "Lost in {n} d unless a step is checked",
+  "dos.life": "Lifetime",
+  "fmt.lifeHours": "{n} h",
+  "dos.nostepLeft": "No next step: lost in {n}",
+  "set.nostep": "No next step",
+  "dos.nostepTip": "Time to write a next step before the folder is lost"
 }

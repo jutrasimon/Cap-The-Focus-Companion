@@ -31,6 +31,9 @@ const lifeStep = (pct, dir) => {
   const j = Math.max(0, Math.min(LIFE.length - 1, (i < 0 ? LIFE.length - 1 : i) + (dir > 0 ? (LIFE[i] === d ? 1 : 0) : -1)));
   return 100 / LIFE[j];
 };
+// Délai d'un dossier sans prochaine étape, en heures
+const NOSTEP = [3, 6, 12, 24, 48, 72, 168];
+const hoursTxt = (h) => (h < 48 ? t("fmt.lifeHours", { n: h }) : t("fmt.lifeDays", { n: Math.round(h / 24) }));
 let tab = "dossiers", lastTab = "dossiers";
 let hadSession = false;
 let minutes = 25, primed = false;
@@ -186,26 +189,29 @@ function postit(x) {
       <div class="pf"><button class="bury" data-bury="${x.id}" title="${t("dos.bury")}">${I.skull}<span>${t("dos.buryBtn")}</span></button></div>
     </div>`;
   }
-  // Options : remplacent la ligne du bas au même endroit (aucun saut de mise en page)
+  // Options : petit menu posé au-dessus de la ligne du bas, dans le post-it (rien ne bouge autour)
   const menu = openMenu === x.id ? `
-      <div class="pf pmenu">
-        <div class="stepper"><button data-decay="${x.id}" data-d="-1" title="${t("dos.decayFaster")}">${I.minus}</button><span title="${esc(t("dos.lifeTip", { n: lifeDays(x.decay_eff) }))}">${lifeTxt(x.decay_eff)}</span><button data-decay="${x.id}" data-d="1" title="${t("dos.decaySlower")}">${I.plus}</button></div>
-        <button class="mini-btn" data-color="${x.id}" title="${t("dos.color")}">${I.palette}</button>
-        <button class="mini-btn del" data-del="${x.id}" title="${t("dos.delete")}">${I.trash}</button>
+      <div class="pop-menu">
+        <div class="pm-row life" data-tip="${esc(t("dos.life"))}"><i>${I.flame}</i>
+          <div class="stepper"><button data-decay="${x.id}" data-d="-1" title="${t("dos.decayFaster")}">${I.minus}</button><b data-tip="${esc(t("dos.lifeTip", { n: lifeDays(x.decay_eff) }))}">${lifeTxt(x.decay_eff)}</b><button data-decay="${x.id}" data-d="1" title="${t("dos.decaySlower")}">${I.plus}</button></div></div>
+        <button class="pm-row" data-color="${x.id}"><i>${I.palette}</i><span>${t("dos.color")}</span><em class="dotc" style="background:${PC[(x.color + 1) % 6]}"></em></button>
+        <button class="pm-row del" data-del="${x.id}"><i>${I.trash}</i><span>${t("dos.delete")}</span></button>
       </div>` : "";
-  const days = x.ms_left < 9e15 ? Math.ceil(x.ms_left / DAY) : "∞";
-  return `<div class="postit" style="${style}" data-id="${x.id}">
+  // Temps restant : en heures sous 48 h, sinon en jours
+  const left = x.ms_left >= 9e15 ? t("fmt.forever") : x.ms_left < 48 * 3600000 ? t("fmt.lifeHours", { n: Math.max(1, Math.ceil(x.ms_left / 3600000)) }) : t("fmt.lifeDays", { n: Math.ceil(x.ms_left / DAY) });
+  const leftTip = x.nostep ? t("dos.nostepLeft", { n: left }) : t("dos.lifeLeft", { n: left });
+  return `<div class="postit ${x.nostep ? "nostep" : ""} ${openMenu === x.id ? "menu-open" : ""}" style="${style}" data-id="${x.id}">
       <div class="pt" contenteditable="plaintext-only" data-f="title" spellcheck="false">${esc(x.title)}</div>
       <div class="pnext ${x.next ? "" : "empty"}">
         <button class="ck" data-step="${x.id}" data-tip="${esc(t("dos.stepDone"))}" ${x.next ? "" : "disabled"}>${I.check}</button>
         <div class="nx" contenteditable="plaintext-only" data-f="next" spellcheck="false" data-ph="${esc(t("dos.nextPh"))}">${esc(x.next || "")}</div>
       </div>
       <div class="pn" contenteditable="plaintext-only" data-f="notes" spellcheck="false">${esc(x.notes)}</div>
-      ${menu || `<div class="pf">
-        <span class="actif ${lvl < 25 ? "low" : ""}" data-tip="${esc(t("dos.lifeLeft", { n: days }))}"><span class="af" style="width:${lvl}%"></span>${I.flame}<span>${t("fmt.lifeDays", { n: days })}</span></span>
+      ${menu}<div class="pf">
+        <span class="actif ${lvl < 25 || x.nostep ? "low" : ""}" data-tip="${esc(leftTip)}"><span class="af" style="width:${lvl}%"></span>${I.flame}<span>${left}</span></span>
         <button class="mini-btn" data-done="${x.id}" title="${t("dos.complete")}">${I.star}</button>
-        <button class="mini-btn" data-menu="${x.id}" title="${t("dos.options")}">${I.more}</button>
-      </div>`}
+        <button class="mini-btn ${openMenu === x.id ? "on" : ""}" data-menu="${x.id}" title="${t("dos.options")}">${I.more}</button>
+      </div>
     </div>`;
 }
 
@@ -218,7 +224,9 @@ function renderDossiers() {
   $("archBtn").removeAttribute("title");
   if (!archOpen) {
     if (editingIn($("board"))) return;
-    const live = S.dossiers.filter((x) => x.state === "open" || x.state === "lost");
+    // Ordre : perdus, puis sans prochaine étape, puis les plus proches d'expirer
+    const rank = (x) => (x.state === "lost" ? 0 : x.nostep ? 1 : 2);
+    const live = S.dossiers.filter((x) => x.state === "open" || x.state === "lost").sort((a, b) => rank(a) - rank(b) || (a.ms_left || 0) - (b.ms_left || 0));
     setHTML($("board"), live.length ? live.map(postit).join("") : `<div class="empty-ico">${I.folder}</div>`);
   } else {
     const done = S.dossiers.filter((x) => x.state === "done");
@@ -394,6 +402,7 @@ const stepEvery = (m, d) => {
 function renderSettings() {
   $("autoSwitch").classList.toggle("on", !!S.autostart);
   $("soundSwitch").classList.toggle("on", S.settings.sound);
+  setHTML($("nostepStep"), `<button data-nh="-1">${I.minus}</button><span data-tip="${esc(t("dos.nostepTip"))}">${hoursTxt(S.settings.nostep_hours)}</span><button data-nh="1">${I.plus}</button>`);
   setHTML($("decayStep"), `<button data-dd="-1">${I.minus}</button><span data-tip="${esc(t("dos.lifeTip", { n: lifeDays(S.settings.dossier_decay) }))}">${lifeTxt(S.settings.dossier_decay)}</span><button data-dd="1">${I.plus}</button>`);
   const sc = (a) => a.split("+").map((k) => (["ctrl", "alt", "shift", "super", "space"].includes(k) ? t(`key.${k}`) : k.replace(/^key/, "").toUpperCase())).join(" ");
   // Langue
@@ -620,9 +629,15 @@ function bind() {
   $("archSeg").onclick = (e) => { const b = e.target.closest("button"); if (b) { archMode = b.dataset.a; renderDossiers(); } };
   const board = $("board");
   // Un clic ailleurs referme les options
-  document.addEventListener("mousedown", (e) => {
-    if (openMenu != null && !e.target.closest(".pmenu, [data-menu]")) { openMenu = null; board.dataset.k = ""; renderDossiers(); }
-  });
+  const closeMenu = () => {
+    openMenu = null;
+    document.querySelectorAll(".pop-menu").forEach((m) => m.remove());
+    document.querySelectorAll(".postit.menu-open").forEach((p) => p.classList.remove("menu-open"));
+    document.querySelectorAll("[data-menu].on").forEach((b) => b.classList.remove("on"));
+    board.dataset.k = "";
+  };
+  document.addEventListener("mousedown", (e) => { if (openMenu != null && !e.target.closest(".pop-menu, [data-menu]")) closeMenu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && openMenu != null) closeMenu(); });
   board.onclick = (e) => {
     const t = e.target;
     const act = t.closest("[data-act]");
@@ -634,7 +649,10 @@ function bind() {
     const bu = t.closest("[data-bury]");
     if (bu) return invoke("dossier_set_state", { id: +bu.dataset.bury, state: "dead" });
     const mn = t.closest("[data-menu]");
-    if (mn) { openMenu = openMenu === +mn.dataset.menu ? null : +mn.dataset.menu; board.dataset.k = ""; return renderDossiers(); }
+    if (mn) {
+      if (openMenu === +mn.dataset.menu) return closeMenu();
+      openMenu = +mn.dataset.menu; board.dataset.k = ""; return renderDossiers();
+    }
     const dc = t.closest("[data-decay]");
     if (dc) {
       const x = S.dossiers.find((y) => y.id === +dc.dataset.decay);
@@ -758,6 +776,14 @@ function bind() {
   // Réglages
   $("autoRow").onclick = async () => { S.autostart = await invoke("set_autostart", { on: !S.autostart }); renderSettings(); };
   $("soundRow").onclick = () => saveSettings((c) => (c.sound = !c.sound));
+  $("nostepStep").onclick = (e) => {
+    const b = e.target.closest("[data-nh]");
+    if (!b) return;
+    saveSettings((c) => {
+      const i = NOSTEP.findIndex((h) => h >= c.nostep_hours);
+      c.nostep_hours = NOSTEP[Math.max(0, Math.min(NOSTEP.length - 1, (i < 0 ? NOSTEP.length - 1 : i) + (+b.dataset.nh > 0 ? (NOSTEP[i] === c.nostep_hours ? 1 : 0) : -1)))];
+    });
+  };
   $("decayStep").onclick = (e) => { const b = e.target.closest("[data-dd]"); if (b) saveSettings((c) => (c.dossier_decay = lifeStep(c.dossier_decay, +b.dataset.dd))); };
   $("openExt").onclick = () => invoke("open_extension_folder");
   // Raccourcis : clic sur la ligne, puis la combinaison voulue

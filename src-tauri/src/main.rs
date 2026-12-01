@@ -177,6 +177,8 @@ struct Settings {
     minutes: u32,
     /// Déclin par défaut des dossiers, en % par jour.
     dossier_decay: f64,
+    /// Heures accordées à un dossier sans prochaine étape avant qu'il soit perdu
+    nostep_hours: f64,
     /// "full", "mini" ou "closed"
     mode: String,
     main_pos: Option<[i32; 2]>,
@@ -215,6 +217,7 @@ impl Default for Settings {
             sound: true,
             minutes: 25,
             dossier_decay: 10.0,
+            nostep_hours: 24.0,
             mode: "full".into(),
             main_pos: None,
             mini_pos: None,
@@ -289,6 +292,8 @@ struct Dossier {
     activations: u32,
     /// Prochaine étape. La cocher nourrit le dossier (seule façon de le garder en vie).
     next: String,
+    /// Depuis quand le dossier n'a plus de prochaine étape (délai court pour en écrire une)
+    empty_since: Option<u64>,
 }
 
 #[derive(Deserialize, Default)]
@@ -490,6 +495,12 @@ impl Data {
         x.decay.unwrap_or(self.settings.dossier_decay)
     }
 
+    /// (niveau %, ms avant d'être perdu) d'un dossier ouvert
+    fn dossier_state(&self, x: &Dossier, now: u64) -> (f64, u64) {
+        let es = if x.next.is_empty() { Some(x.empty_since.unwrap_or(now)) } else { None };
+        dossier::state(x.last_active, now, self.decay_of(x), es, self.settings.nostep_hours)
+    }
+
     fn ext_connected(&self, now: u64) -> Vec<String> {
         let mut v: Vec<String> =
             self.ext_seen.iter().filter(|(_, t)| now.saturating_sub(**t) < 75_000).map(|(k, _)| k.clone()).collect();
@@ -584,10 +595,11 @@ impl Data {
                 .map(|x| {
                     let decay = self.decay_of(x);
                     let mut v = serde_json::to_value(x).unwrap_or(Value::Null);
-                    let lvl = if x.state == DState::Open { dossier::level(x.last_active, now, decay) } else { 0.0 };
+                    let (lvl, left) = if x.state == DState::Open { self.dossier_state(x, now) } else { (0.0, 0) };
                     v["level"] = json!(lvl);
                     v["decay_eff"] = json!(decay);
-                    v["ms_left"] = json!(dossier::ms_left(x.last_active, now, decay).min(u64::MAX / 2));
+                    v["ms_left"] = json!(left.min(u64::MAX / 2));
+                    v["nostep"] = json!(x.next.is_empty());
                     v
                 })
                 .collect(),
@@ -1258,11 +1270,10 @@ fn ticker(app: AppHandle, sh: S) {
             }
 
             // Dossiers : une jauge à zéro, c'est un dossier perdu
-            let decay_default = d.settings.dossier_decay;
+            let gone: Vec<u64> = d.dossiers.iter().filter(|x| x.state == DState::Open && d.dossier_state(x, now).1 == 0).map(|x| x.id).collect();
             let mut lost = vec![];
-            for x in d.dossiers.iter_mut() {
-                let decay = x.decay.unwrap_or(decay_default);
-                if x.state == DState::Open && dossier::level(x.last_active, now, decay) <= 0.0 {
+            for x in d.dossiers.iter_mut().filter(|x| gone.contains(&x.id)) {
+                {
                     x.state = DState::Lost;
                     x.ended = Some(now);
                     lost.push(x.title.clone());
@@ -1880,6 +1891,7 @@ fn save_settings(app: AppHandle, st: State<S>, settings: Settings) {
     s.sites_off.retain(|x| kept.contains(x));
     s.gauge_cfg = s.gauge_cfg.into_iter().filter(|(k, _)| kept.contains(k)).map(|(k, v)| (k, v.sanitized())).collect();
     s.dossier_decay = if s.dossier_decay.is_finite() { s.dossier_decay.clamp(0.0, 100.0) } else { 10.0 };
+    s.nostep_hours = if s.nostep_hours.is_finite() { s.nostep_hours.clamp(1.0, 24.0 * 30.0) } else { 24.0 };
     s.reminders = d.settings.reminders.clone();
     s.reminders_on = d.settings.reminders_on;
     s.paused_ids = d.settings.paused_ids.clone();
@@ -2118,7 +2130,7 @@ fn dossier_add(app: AppHandle, st: State<S>, title: String) -> Option<u64> {
     let id = new_id(&mut d);
     let now = now_ms();
     let color = (d.dossiers.len() % 6) as u8;
-    d.dossiers.insert(0, Dossier { id, title: title.clone(), notes: String::new(), color, created: now, last_active: now, decay: None, state: DState::Open, ended: None, activations: 1, next: String::new() });
+    d.dossiers.insert(0, Dossier { id, title: title.clone(), notes: String::new(), color, created: now, last_active: now, decay: None, state: DState::Open, ended: None, activations: 1, next: String::new(), empty_since: Some(now) });
     d.log("dos_new", &title, 0.0);
     commit(&app, &st, &mut d);
     Some(id)
@@ -2130,6 +2142,7 @@ fn dossier_update(app: AppHandle, st: State<S>, id: u64, title: Option<String>, 
     if let Some(x) = d.dossiers.iter_mut().find(|x| x.id == id) {
         if let Some(n) = next {
             x.next = n.trim().chars().take(200).collect();
+            x.empty_since = if x.next.is_empty() { x.empty_since.or(Some(now_ms())) } else { None };
         }
         if let Some(t) = title {
             let t: String = t.trim().chars().take(120).collect();
@@ -2163,6 +2176,7 @@ fn dossier_step_done(app: AppHandle, st: State<S>, id: u64) {
     if let Some(x) = d.dossiers.iter_mut().find(|x| x.id == id && x.state == DState::Open && !x.next.is_empty()) {
         x.last_active = now_ms();
         x.activations += 1;
+        x.empty_since = Some(x.last_active);
         t = Some(format!("{} · {}", x.title, std::mem::take(&mut x.next)));
     }
     if let Some(t) = t {
@@ -2608,6 +2622,11 @@ fn main() {
             // le mode léger est coupé pour de bon.
             {
                 let mut d = sh.d.lock().unwrap();
+                // Dossiers ouverts sans étape : le délai court commence maintenant
+                let now = now_ms();
+                for x in d.dossiers.iter_mut().filter(|x| x.state == DState::Open && x.next.is_empty() && x.empty_since.is_none()) {
+                    x.empty_since = Some(now);
+                }
                 if !d.settings.light_v2 {
                     d.settings.light_v2 = true;
                     d.settings.light = false;

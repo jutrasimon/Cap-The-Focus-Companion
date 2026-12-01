@@ -280,5 +280,10 @@
   "dos.lifeTip": "Perdu après {n} jours sans étape cochée",
   "dos.nextPh": "Prochaine étape ?",
   "dos.stepDone": "Étape faite : le dossier repart à neuf",
-  "dos.lifeLeft": "Perdu dans {n} j si aucune étape n'est cochée"
+  "dos.lifeLeft": "Perdu dans {n} j si aucune étape n'est cochée",
+  "dos.life": "Durée de vie",
+  "fmt.lifeHours": "{n} h",
+  "dos.nostepLeft": "Sans prochaine étape : perdu dans {n}",
+  "set.nostep": "Sans prochaine étape",
+  "dos.nostepTip": "Délai pour écrire une prochaine étape avant que le dossier soit perdu"
 }
