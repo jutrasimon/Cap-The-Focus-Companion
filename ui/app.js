@@ -186,8 +186,9 @@ function postit(x) {
       <div class="pf"><button class="bury" data-bury="${x.id}" title="${t("dos.bury")}">${I.skull}<span>${t("dos.buryBtn")}</span></button></div>
     </div>`;
   }
+  // Options : remplacent la ligne du bas au même endroit (aucun saut de mise en page)
   const menu = openMenu === x.id ? `
-      <div class="pmenu">
+      <div class="pf pmenu">
         <div class="stepper"><button data-decay="${x.id}" data-d="-1" title="${t("dos.decayFaster")}">${I.minus}</button><span title="${esc(t("dos.lifeTip", { n: lifeDays(x.decay_eff) }))}">${lifeTxt(x.decay_eff)}</span><button data-decay="${x.id}" data-d="1" title="${t("dos.decaySlower")}">${I.plus}</button></div>
         <button class="mini-btn" data-color="${x.id}" title="${t("dos.color")}">${I.palette}</button>
         <button class="mini-btn del" data-del="${x.id}" title="${t("dos.delete")}">${I.trash}</button>
@@ -200,11 +201,11 @@ function postit(x) {
         <div class="nx" contenteditable="plaintext-only" data-f="next" spellcheck="false" data-ph="${esc(t("dos.nextPh"))}">${esc(x.next || "")}</div>
       </div>
       <div class="pn" contenteditable="plaintext-only" data-f="notes" spellcheck="false">${esc(x.notes)}</div>
-      <div class="pf">
+      ${menu || `<div class="pf">
         <span class="actif ${lvl < 25 ? "low" : ""}" data-tip="${esc(t("dos.lifeLeft", { n: days }))}"><span class="af" style="width:${lvl}%"></span>${I.flame}<span>${t("fmt.lifeDays", { n: days })}</span></span>
         <button class="mini-btn" data-done="${x.id}" title="${t("dos.complete")}">${I.star}</button>
         <button class="mini-btn" data-menu="${x.id}" title="${t("dos.options")}">${I.more}</button>
-      </div>${menu}
+      </div>`}
     </div>`;
 }
 
@@ -618,6 +619,10 @@ function bind() {
   $("archBtn").onclick = () => { archOpen = !archOpen; renderDossiers(); };
   $("archSeg").onclick = (e) => { const b = e.target.closest("button"); if (b) { archMode = b.dataset.a; renderDossiers(); } };
   const board = $("board");
+  // Un clic ailleurs referme les options
+  document.addEventListener("mousedown", (e) => {
+    if (openMenu != null && !e.target.closest(".pmenu, [data-menu]")) { openMenu = null; board.dataset.k = ""; renderDossiers(); }
+  });
   board.onclick = (e) => {
     const t = e.target;
     const act = t.closest("[data-act]");
