@@ -416,7 +416,7 @@ impl Data {
         if self.settings.reminders_on && self.settings.away_since.is_none() { self.pending.clone() } else { vec![] }
     }
 
-    /// Pause générale : plus de rappels, focus en pause, dossiers figés.
+    /// Pause générale : plus de rappels, focus en pause, sites libres. Les dossiers continuent de vieillir.
     /// Renvoie vrai si un rappel affiché doit disparaître.
     fn set_away(&mut self, on: bool) -> bool {
         let now = now_ms();
@@ -440,9 +440,6 @@ impl Data {
             (false, Some(since)) => {
                 let dur = now.saturating_sub(since);
                 self.settings.away_since = None;
-                for x in self.dossiers.iter_mut().filter(|x| x.state == DState::Open) {
-                    x.last_active = x.last_active.saturating_add(dur).min(now);
-                }
                 if std::mem::take(&mut self.settings.away_focus) {
                     if let Some(s) = self.session.as_mut() {
                         if let Some(p) = s.paused_left.take() {
@@ -581,9 +578,6 @@ impl Data {
     }
 
     fn dossiers_json(&self, now: u64) -> Value {
-        // Pendant la pause générale, les dossiers sont figés à l'instant où elle a commencé :
-        // sinon la jauge baisse à l'écran puis remonte au retour (décalage de last_active).
-        let now = self.settings.away_since.map_or(now, |a| a.min(now));
         Value::Array(
             self.dossiers
                 .iter()
@@ -1268,7 +1262,7 @@ fn ticker(app: AppHandle, sh: S) {
             let mut lost = vec![];
             for x in d.dossiers.iter_mut() {
                 let decay = x.decay.unwrap_or(decay_default);
-                if !away && x.state == DState::Open && dossier::level(x.last_active, now, decay) <= 0.0 {
+                if x.state == DState::Open && dossier::level(x.last_active, now, decay) <= 0.0 {
                     x.state = DState::Lost;
                     x.ended = Some(now);
                     lost.push(x.title.clone());
