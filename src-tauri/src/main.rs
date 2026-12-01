@@ -754,6 +754,9 @@ fn ensure_window(app: &AppHandle, label: &str) -> Option<WebviewWindow> {
         .skip_taskbar(true)
         .visible(false)
         .focused(focus)
+        // Rappel et pile ne prennent jamais le focus : cacher une fenêtre WebView2 active
+        // a figé Cap (journal du 2026-12-01 16:42, juste après « fenêtre nudge cachée »).
+        .focusable(label == "main" || label == "mini")
         // Moteur d'affichage au régime : services d'Edge inutiles coupés.
         // Identique pour toutes les fenêtres (exigence de WebView2).
         .additional_browser_args(ARGS.get().map(|s| s.as_str()).unwrap_or(WEBVIEW_ARGS))
@@ -1094,7 +1097,7 @@ fn present_nudge(app: &AppHandle, n: &Nudge) {
             if existed {
                 let _ = a.emit_to("nudge", "nudge", &n);
             }
-            let _ = w.show();
+            show_window(&w);
         }
     });
 }
@@ -1118,7 +1121,7 @@ fn present_stack(app: &AppHandle, pending: Vec<Pending>) {
             if existed {
                 let _ = a.emit_to("stack", "stack", &pending);
             }
-            let _ = w.show();
+            show_window(&w);
         }
     });
 }
@@ -1300,6 +1303,7 @@ fn ticker(app: AppHandle, sh: S) {
 
         // 2. Interface, verrou relâché.
         if hide {
+            clog!("rappel retiré par la minuterie"); // i18n-ok
             hide_nudge_window(&app);
         }
         if let Some(p) = mini_text.1.clone() {
@@ -2058,6 +2062,7 @@ fn get_nudge(st: State<S>) -> Option<Nudge> {
 
 #[tauri::command]
 fn nudge_action(app: AppHandle, st: State<S>, action: String) {
+    clog!("rappel : action {action}");
     let mut open = false;
     let stack: Option<Vec<Pending>>;
     {
