@@ -581,6 +581,9 @@ impl Data {
     }
 
     fn dossiers_json(&self, now: u64) -> Value {
+        // Pendant la pause générale, les dossiers sont figés à l'instant où elle a commencé :
+        // sinon la jauge baisse à l'écran puis remonte au retour (décalage de last_active).
+        let now = self.settings.away_since.map_or(now, |a| a.min(now));
         Value::Array(
             self.dossiers
                 .iter()
