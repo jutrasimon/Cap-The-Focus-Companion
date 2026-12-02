@@ -1086,7 +1086,20 @@ fn is_default_label(id: &str, label: &str) -> bool {
 }
 
 /// Affiche la notification. Une fenêtre neuve lit elle-même la notification en cours (get_nudge).
+/// Son de rappel joué par Windows (plus de son dans la page : un processus audio en moins)
+fn chime() {
+    #[cfg(windows)]
+    thread::spawn(|| unsafe {
+        use windows_sys::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_ASYNC, SND_NODEFAULT};
+        let name: Vec<u16> = "SystemNotification\0".encode_utf16().collect(); // i18n-ok : nom système
+        PlaySoundW(name.as_ptr(), std::ptr::null_mut(), SND_ALIAS | SND_ASYNC | SND_NODEFAULT);
+    });
+}
+
 fn present_nudge(app: &AppHandle, n: &Nudge) {
+    if n.chime {
+        chime();
+    }
     let (a, n) = (app.clone(), n.clone());
     let _ = app.run_on_main_thread(move || {
         let existed = a.get_webview_window("nudge").is_some();
@@ -2044,6 +2057,12 @@ fn log_js(window: WebviewWindow, msg: String) {
 /// Déplacement de fenêtre lancé côté Rust (fil principal), erreur notée
 #[tauri::command]
 fn start_drag(window: WebviewWindow) {
+    // L'appel arrive après le clic : si le bouton est déjà relâché, Windows resterait
+    // en mode déplacement (fenêtre collée au curseur). On ne lance donc rien.
+    if !mouse_down() {
+        clog!("déplacement ignoré : bouton déjà relâché"); // i18n-ok
+        return;
+    }
     if let Err(e) = window.start_dragging() {
         clog!("ÉCHEC déplacement {} : {e}", window.label());
     }
@@ -2307,6 +2326,30 @@ fn mouse_down() -> bool {
     false
 }
 
+/// Après une fin anormale : ce que Windows a noté sur cap.exe (plantage 1000, blocage 1002)
+/// dans les dernières 24 h, recopié dans le journal.
+fn log_windows_events() {
+    #[cfg(windows)]
+    thread::spawn(|| {
+        use std::os::windows::process::CommandExt;
+        let q = "*[System[(EventID=1000 or EventID=1002) and TimeCreated[timediff(@SystemTime) <= 86400000]]]"; // i18n-ok
+        let out = std::process::Command::new("wevtutil")
+            .args(["qe", "Application", &format!("/q:{q}"), "/c:20", "/rd:true", "/f:text"])
+            .creation_flags(0x0800_0000)
+            .output();
+        let Ok(out) = out else { return };
+        let text = String::from_utf8_lossy(&out.stdout);
+        let hits: Vec<&str> = text.split("Event[").filter(|e| e.to_lowercase().contains("cap.exe")).take(3).collect();
+        if hits.is_empty() {
+            clog!("Windows : aucun plantage ni blocage de cap.exe noté dans les dernières 24 h"); // i18n-ok
+        }
+        for h in hits {
+            let h: String = h.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(1200).collect();
+            clog!("Windows : {h}");
+        }
+    });
+}
+
 /// Relance Cap quand il est figé : nouvelle instance qui attend 3 s, puis fin immédiate de celle-ci.
 fn relaunch_hard() {
     if let Ok(exe) = std::env::current_exe() {
@@ -2321,6 +2364,14 @@ fn relaunch_hard() {
 }
 
 fn start_watchdog() {
+    // Le battement est demandé par un fil séparé : le surveillant lui-même ne touche jamais l'app,
+    // il ne peut donc pas rester coincé avec elle.
+    thread::spawn(|| loop {
+        thread::sleep(Duration::from_secs(2));
+        if let Some(app) = APP.get() {
+            let _ = app.run_on_main_thread(|| MAIN_BEAT.store(now_ms(), std::sync::atomic::Ordering::Relaxed));
+        }
+    });
     thread::spawn(|| {
         let mut last_loop = now_ms();
         let mut blocked_since: Option<u64> = None;
@@ -2333,8 +2384,6 @@ fn start_watchdog() {
                 MAIN_BEAT.store(now, std::sync::atomic::Ordering::Relaxed);
             }
             last_loop = now;
-            let Some(app) = APP.get() else { continue };
-            let _ = app.run_on_main_thread(|| MAIN_BEAT.store(now_ms(), std::sync::atomic::Ordering::Relaxed));
             let beat = MAIN_BEAT.load(std::sync::atomic::Ordering::Relaxed);
             if beat == 0 {
                 continue;
@@ -2343,8 +2392,7 @@ fn start_watchdog() {
             match blocked_since {
                 None if late > 5_000 => {
                     blocked_since = Some(beat);
-                    let lock = app.try_state::<S>().map(|st| if st.d.try_lock().is_ok() { "libre" } else { "tenu" }).unwrap_or("?");
-                    clog!("BLOCAGE : fil principal muet depuis {} s (verrou {lock})", late / 1000);
+                    clog!("BLOCAGE : fil principal muet depuis {} s (souris {})", late / 1000, if mouse_down() { "enfoncée" } else { "relâchée" });
                 }
                 // 60 s et bouton de la souris relâché : glisser une fenêtre retient le fil principal sans le figer
                 Some(b) if now.saturating_sub(b) > 60_000 && !mouse_down() => {
@@ -2392,6 +2440,7 @@ fn main() {
         let running = log::dir().join("running");
         if running.exists() {
             clog!("ATTENTION : la session précédente s'est terminée sans quitter (plantage, arrêt forcé ou extinction)"); // i18n-ok
+            log_windows_events();
         }
         let _ = std::fs::create_dir_all(log::dir());
         let _ = std::fs::write(&running, b"1");

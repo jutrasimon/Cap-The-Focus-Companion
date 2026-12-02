@@ -8,21 +8,6 @@ const t = (k) => L[k] ?? "";
 invoke("get_state").then((S) => { L = S.i18n || {}; $("x").title = t("nudge.closeTip"); }).catch(() => {});
 let cur = null, ttlLeft = 0, cdLeft = 0, timer = null, hovering = false, closing = false;
 
-function chime() {
-  try {
-    const ctx = new AudioContext();
-    [[659.25, 0], [987.77, 0.14]].forEach(([f, t]) => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "sine"; o.frequency.value = f;
-      g.gain.setValueAtTime(0, ctx.currentTime + t);
-      g.gain.linearRampToValueAtTime(0.16, ctx.currentTime + t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 1.2);
-      o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 1.3);
-    });
-    setTimeout(() => ctx.close(), 2000);
-  } catch (_) {}
-}
-
 function confetti() {
   const colors = ["#ff9a4d", "#ff5f6d", "#ffd166", "#5ad7b4", "#7c8cff"];
   for (let i = 0; i < 22; i++) {
@@ -63,7 +48,6 @@ function present(n) {
   const box = $("n");
   box.classList.remove("in"); void box.offsetWidth; box.classList.add("in");
   $("ttl").style.transition = "none"; $("ttl").style.transform = "scaleX(1)";
-  if (n.chime) chime();
   if (n.kind === "done") setTimeout(confetti, 250);
   clearInterval(timer);
   timer = setInterval(tick, 1000);
