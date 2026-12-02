@@ -285,5 +285,7 @@
   "fmt.lifeHours": "{n} h",
   "dos.nostepLeft": "No next step: lost in {n}",
   "set.nostep": "No next step",
-  "dos.nostepTip": "Time to write a next step before the folder is lost"
+  "dos.nostepTip": "Time to write a next step before the folder is lost",
+  "dos.abandon": "Abandon",
+  "dos.abandonTip": "Sends the folder to the graveyard. To delete it, go to the archives."
 }

@@ -285,5 +285,7 @@
   "fmt.lifeHours": "{n} h",
   "dos.nostepLeft": "Sans prochaine étape : perdu dans {n}",
   "set.nostep": "Sans prochaine étape",
-  "dos.nostepTip": "Délai pour écrire une prochaine étape avant que le dossier soit perdu"
+  "dos.nostepTip": "Délai pour écrire une prochaine étape avant que le dossier soit perdu",
+  "dos.abandon": "Abandonner",
+  "dos.abandonTip": "Envoie le dossier au cimetière. Pour le supprimer, va dans les archives."
 }

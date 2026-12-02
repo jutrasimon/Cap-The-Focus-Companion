@@ -195,7 +195,7 @@ function postit(x) {
         <div class="pm-row life" data-tip="${esc(t("dos.life"))}"><i>${I.flame}</i>
           <div class="stepper"><button data-decay="${x.id}" data-d="-1" title="${t("dos.decayFaster")}">${I.minus}</button><b data-tip="${esc(t("dos.lifeTip", { n: lifeDays(x.decay_eff) }))}">${lifeTxt(x.decay_eff)}</b><button data-decay="${x.id}" data-d="1" title="${t("dos.decaySlower")}">${I.plus}</button></div></div>
         <button class="pm-row" data-color="${x.id}"><i>${I.palette}</i><span>${t("dos.color")}</span><em class="dotc" style="background:${PC[(x.color + 1) % 6]}"></em></button>
-        <button class="pm-row del" data-del="${x.id}"><i>${I.trash}</i><span>${t("dos.delete")}</span></button>
+        <button class="pm-row del" data-abandon="${x.id}" data-tip="${esc(t("dos.abandonTip"))}"><i>${I.skull}</i><span>${t("dos.abandon")}</span></button>
       </div>` : "";
   // Temps restant : en heures sous 48 h, sinon en jours
   const left = x.ms_left >= 9e15 ? t("fmt.forever") : x.ms_left < 48 * 3600000 ? t("fmt.lifeHours", { n: Math.max(1, Math.ceil(x.ms_left / 3600000)) }) : t("fmt.lifeDays", { n: Math.ceil(x.ms_left / DAY) });
@@ -660,8 +660,8 @@ function bind() {
     }
     const co = t.closest("[data-color]");
     if (co) { const x = S.dossiers.find((y) => y.id === +co.dataset.color); return invoke("dossier_update", { id: x.id, color: (x.color + 1) % 6 }); }
-    const del = t.closest("[data-del]");
-    if (del && armed(del)) { openMenu = null; return invoke("dossier_delete", { id: +del.dataset.del }); }
+    const ab = t.closest("[data-abandon]");
+    if (ab && armed(ab)) { openMenu = null; return invoke("dossier_set_state", { id: +ab.dataset.abandon, state: "dead" }); }
   };
   board.addEventListener("focusout", (e) => {
     const f = e.target.dataset && e.target.dataset.f;

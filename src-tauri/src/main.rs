@@ -2240,6 +2240,12 @@ fn dossier_set_state(app: AppHandle, st: State<S>, id: u64, state: String) {
                 x.state = DState::Dead;
                 ev = Some(("dos_dead", x.title.clone()));
             }
+            // Abandon volontaire depuis le tableau : direction le cimetière (supprimer ne se fait que de là)
+            ("dead", DState::Open) => {
+                x.state = DState::Dead;
+                x.ended = Some(now);
+                ev = Some(("dos_dead", x.title.clone()));
+            }
             ("open", DState::Done) => {
                 x.state = DState::Open;
                 x.ended = None;
