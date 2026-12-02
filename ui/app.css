@@ -490,5 +490,4 @@ span.actif:hover { background: rgba(42,35,24,.12); }
 /* Sans prochaine étape : contour rouge pointillé, compte à rebours court */
 .postit.nostep { box-shadow: 0 8px 18px -8px rgba(0,0,0,.6), 0 0 0 2px rgba(200,50,40,.55); }
 .postit.nostep .pnext.empty { outline-color: rgba(190,40,30,.6); }
-.board { overflow-x: hidden; }
 .pop-menu { box-sizing: border-box; overflow: hidden; }
