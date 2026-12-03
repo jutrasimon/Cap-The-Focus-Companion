@@ -290,5 +290,6 @@
   "dos.abandonTip": "Sends the folder to the graveyard. To delete it, go to the archives.",
   "rem.quiet": "Quiet during focus",
   "rem.quietTip": "No reminders during a focus: they ring when it ends",
-  "dos.thenPh": "Then?"
+  "dos.thenPh": "Then?",
+  "rem.settings": "Settings"
 }

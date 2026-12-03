@@ -756,8 +756,8 @@ fn ensure_window(app: &AppHandle, label: &str) -> Option<WebviewWindow> {
         .transparent(true)
         .shadow(false)
         .always_on_top(true)
-        // Fenêtre principale et bulle dans la barre des tâches quand elles sont affichées
-        .skip_taskbar(!(label == "main" || label == "mini"))
+        // Seule la fenêtre principale est dans la barre des tâches (réduite quand la bulle est affichée)
+        .skip_taskbar(label != "main")
         .visible(false)
         .focused(focus)
         // Rappel et pile ne prennent jamais le focus : cacher une fenêtre WebView2 active
@@ -778,8 +778,22 @@ fn ensure_window(app: &AppHandle, label: &str) -> Option<WebviewWindow> {
     watch_webview(&win);
     if label == "main" {
         let app2 = app.clone();
+        let w2 = win.clone();
         win.on_window_event(move |e| match e {
-            WindowEvent::Moved(p) => {
+            // Clic sur l'icône de la barre des tâches : réduite -> grande, active -> bulle
+            WindowEvent::Resized(_) => {
+                let min = w2.is_minimized().unwrap_or(false);
+                let sh = app2.state::<S>();
+                let mode = sh.d.lock().map(|d| d.settings.mode.clone()).unwrap_or_default();
+                if min && mode == "full" {
+                    clog!("réduite par Windows : bulle"); // i18n-ok
+                    set_mode_inner(&app2, &sh, "mini");
+                } else if !min && mode == "mini" && w2.is_visible().unwrap_or(false) {
+                    clog!("rouverte depuis la barre des tâches"); // i18n-ok
+                    set_mode_inner(&app2, &sh, "full");
+                }
+            }
+            WindowEvent::Moved(p) if p.x > -30_000 => {
                 if let Ok(mut pos) = POS.try_lock() {
                     pos[0] = Some([p.x, p.y]);
                 }
@@ -882,7 +896,7 @@ fn apply_mode(app: &AppHandle, mode: &str, focus: bool) {
 fn apply_mode_now(app: &AppHandle, mode: &str, focus: bool) {
     let visible_pos = |label: &str| {
         app.get_webview_window(label)
-            .filter(|w| w.is_visible().unwrap_or(false))
+            .filter(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
             .and_then(|w| w.outer_position().ok())
             .map(|p| (p.x, p.y))
     };
@@ -912,7 +926,15 @@ fn apply_mode_now(app: &AppHandle, mode: &str, focus: bool) {
                 let _ = b.set_position(PhysicalPosition::new(mx + mw - bw - d4, my + d4));
                 show_window(&b);
             }
-            hide_window(app, "main");
+            // Fenêtre principale réduite (pas cachée) : Cap reste dans la barre des tâches
+            if let Some(w) = ensure_window(app, "main") {
+                if !w.is_minimized().unwrap_or(false) {
+                    let _ = w.minimize();
+                }
+                if !w.is_visible().unwrap_or(false) {
+                    let _ = w.show();
+                }
+            }
         }
         "closed" => {
             hide_window(app, "main");
@@ -927,6 +949,9 @@ fn apply_mode_now(app: &AppHandle, mode: &str, focus: bool) {
             my = my.clamp(ay, (ay + ah - mh).max(ay));
             clog!("fenêtre en {mx},{my} sur l'écran {ax},{ay} {aw}x{ah}");
             if let Some(w) = ensure_window(app, "main") {
+                if w.is_minimized().unwrap_or(false) {
+                    let _ = w.unminimize();
+                }
                 let _ = w.set_position(PhysicalPosition::new(mx, my));
                 show_window(&w);
                 if focus {
