@@ -206,7 +206,8 @@ function postit(x) {
         <button class="ck" data-step="${x.id}" data-tip="${esc(t("dos.stepDone"))}" ${x.next ? "" : "disabled"}>${I.check}</button>
         <div class="nx" contenteditable="plaintext-only" data-f="next" spellcheck="false" data-ph="${esc(t("dos.nextPh"))}">${esc(x.next || "")}</div>
       </div>
-      <div class="pn" contenteditable="plaintext-only" data-f="notes" spellcheck="false">${esc(x.notes)}</div>
+      ${x.next ? `<div class="pthen"><span class="tdot"></span><div class="nx" contenteditable="plaintext-only" data-f="then" spellcheck="false" data-ph="${esc(t("dos.thenPh"))}">${esc(x.then || "")}</div></div>` : ""}
+      <div class="pgrow"></div>
       ${menu}<div class="pf">
         <span class="actif ${lvl < 25 || x.nostep ? "low" : ""}" data-tip="${esc(leftTip)}"><span class="af" style="width:${lvl}%"></span>${I.flame}<span>${left}</span></span>
         <button class="mini-btn" data-done="${x.id}" title="${t("dos.complete")}">${I.star}</button>
@@ -295,6 +296,7 @@ function saveSettings(mut) {
 
 // ---------------------------------------------------- rappels
 function renderRappels() {
+  $("quietSwitch").classList.toggle("on", S.settings.quiet_focus !== false);
   const on = S.settings.reminders_on;
   $("masterRow").classList.toggle("off", !on);
   $("masterIco").innerHTML = on ? I.bell : I.bellOff;
@@ -668,12 +670,12 @@ function bind() {
     if (!f) return;
     const id = +e.target.closest(".postit").dataset.id;
     const x = S.dossiers.find((y) => y.id === id);
-    const v = f === "title" || f === "next" ? e.target.textContent.trim() : e.target.innerText.replace(/\n$/, "");
+    const v = f === "title" || f === "next" || f === "then" ? e.target.textContent.trim() : e.target.innerText.replace(/\n$/, "");
     if (x && v !== x[f] && (f !== "title" || v)) invoke("dossier_update", { id, [f]: v });
     board.dataset.k = "";
   });
   board.addEventListener("keydown", (e) => {
-    if ((e.target.dataset.f === "title" || e.target.dataset.f === "next") && e.key === "Enter") { e.preventDefault(); e.target.blur(); }
+    if (["title", "next", "then"].includes(e.target.dataset.f) && e.key === "Enter") { e.preventDefault(); e.target.blur(); }
     if (e.key === "Escape") { e.stopPropagation(); e.target.blur(); }
   });
   $("archList").onclick = (e) => {
@@ -776,6 +778,7 @@ function bind() {
   // Réglages
   $("autoRow").onclick = async () => { S.autostart = await invoke("set_autostart", { on: !S.autostart }); renderSettings(); };
   $("soundRow").onclick = () => saveSettings((c) => (c.sound = !c.sound));
+  $("quietRow").onclick = () => saveSettings((c) => (c.quiet_focus = c.quiet_focus === false));
   $("nostepStep").onclick = (e) => {
     const b = e.target.closest("[data-nh]");
     if (!b) return;

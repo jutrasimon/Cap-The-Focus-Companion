@@ -179,6 +179,8 @@ struct Settings {
     dossier_decay: f64,
     /// Heures accordées à un dossier sans prochaine étape avant qu'il soit perdu
     nostep_hours: f64,
+    /// Aucun rappel ne sonne pendant un focus ; ils attendent la fin
+    quiet_focus: bool,
     /// "full", "mini" ou "closed"
     mode: String,
     main_pos: Option<[i32; 2]>,
@@ -218,6 +220,7 @@ impl Default for Settings {
             minutes: 25,
             dossier_decay: 10.0,
             nostep_hours: 24.0,
+            quiet_focus: true,
             mode: "full".into(),
             main_pos: None,
             mini_pos: None,
@@ -292,6 +295,8 @@ struct Dossier {
     activations: u32,
     /// Prochaine étape. La cocher nourrit le dossier (seule façon de le garder en vie).
     next: String,
+    /// Étape d'après, remonte quand la prochaine est cochée
+    then: String,
     /// Depuis quand le dossier n'a plus de prochaine étape (délai court pour en écrire une)
     empty_since: Option<u64>,
 }
@@ -751,7 +756,8 @@ fn ensure_window(app: &AppHandle, label: &str) -> Option<WebviewWindow> {
         .transparent(true)
         .shadow(false)
         .always_on_top(true)
-        .skip_taskbar(true)
+        // Fenêtre principale et bulle dans la barre des tâches quand elles sont affichées
+        .skip_taskbar(!(label == "main" || label == "mini"))
         .visible(false)
         .focused(focus)
         // Rappel et pile ne prennent jamais le focus : cacher une fenêtre WebView2 active
@@ -1212,6 +1218,8 @@ fn ticker(app: AppHandle, sh: S) {
                 }
             }
             let away = d.settings.away_since.is_some();
+            // Focus en cours : les rappels attendent la fin (échéances gardées)
+            let quiet = d.settings.quiet_focus && d.focus_on();
             // Un rappel unique en attente depuis 12 h est perdu
             let stale: Vec<String> = d.pending.iter().filter(|p| p.once.is_some() && now.saturating_sub(p.at) > 12 * 3_600_000).map(|p| p.rid.clone()).collect();
             for rid in stale.into_iter().filter(|_| !away) {
@@ -1220,7 +1228,7 @@ fn ticker(app: AppHandle, sh: S) {
             }
 
             // Rappels uniques : sonnent à l'heure dite, puis s'effacent
-            if d.nudge.is_none() && show.is_none() && !away {
+            if d.nudge.is_none() && show.is_none() && !away && !quiet {
                 if let Some(i) = d.settings.reminders.iter().position(|r| r.once_at.map_or(false, |t| t <= now)) {
                     let r = d.settings.reminders.remove(i);
                     let n = reminder_nudge(&r, true);
@@ -1231,7 +1239,7 @@ fn ticker(app: AppHandle, sh: S) {
 
             // Rappels récurrents
             if d.settings.reminders_on && !away {
-                let list: Vec<Reminder> = d.settings.reminders.iter().filter(|r| r.once_at.is_none() && r.enabled).cloned().collect();
+                let list: Vec<Reminder> = if quiet { vec![] } else { d.settings.reminders.iter().filter(|r| r.once_at.is_none() && r.enabled).cloned().collect() };
                 for r in list.iter() {
                     let every = r.every_min.max(1) as u64 * 60_000;
                     let due = *d.due.entry(r.id.clone()).or_insert(now + every);
@@ -2154,20 +2162,27 @@ fn dossier_add(app: AppHandle, st: State<S>, title: String) -> Option<u64> {
     let id = new_id(&mut d);
     let now = now_ms();
     let color = (d.dossiers.len() % 6) as u8;
-    d.dossiers.insert(0, Dossier { id, title: title.clone(), notes: String::new(), color, created: now, last_active: now, decay: None, state: DState::Open, ended: None, activations: 1, next: String::new(), empty_since: Some(now) });
+    d.dossiers.insert(0, Dossier { id, title: title.clone(), notes: String::new(), color, created: now, last_active: now, decay: None, state: DState::Open, ended: None, activations: 1, next: String::new(), then: String::new(), empty_since: Some(now) });
     d.log("dos_new", &title, 0.0);
     commit(&app, &st, &mut d);
     Some(id)
 }
 
 #[tauri::command]
-fn dossier_update(app: AppHandle, st: State<S>, id: u64, title: Option<String>, notes: Option<String>, decay: Option<f64>, color: Option<u8>, decay_default: Option<bool>, next: Option<String>) {
+fn dossier_update(app: AppHandle, st: State<S>, id: u64, title: Option<String>, notes: Option<String>, decay: Option<f64>, color: Option<u8>, decay_default: Option<bool>, next: Option<String>, then: Option<String>) {
     let mut d = st.d.lock().unwrap();
     if let Some(x) = d.dossiers.iter_mut().find(|x| x.id == id) {
+        if let Some(n) = then {
+            x.then = n.trim().chars().take(200).collect();
+        }
         if let Some(n) = next {
             x.next = n.trim().chars().take(200).collect();
-            x.empty_since = if x.next.is_empty() { x.empty_since.or(Some(now_ms())) } else { None };
         }
+        // Prochaine vidée alors qu'une suivante existe : la suivante remonte
+        if x.next.is_empty() && !x.then.is_empty() {
+            x.next = std::mem::take(&mut x.then);
+        }
+        x.empty_since = if x.next.is_empty() { x.empty_since.or(Some(now_ms())) } else { None };
         if let Some(t) = title {
             let t: String = t.trim().chars().take(120).collect();
             if !t.is_empty() {
@@ -2200,8 +2215,10 @@ fn dossier_step_done(app: AppHandle, st: State<S>, id: u64) {
     if let Some(x) = d.dossiers.iter_mut().find(|x| x.id == id && x.state == DState::Open && !x.next.is_empty()) {
         x.last_active = now_ms();
         x.activations += 1;
-        x.empty_since = Some(x.last_active);
         t = Some(format!("{} · {}", x.title, std::mem::take(&mut x.next)));
+        // L'étape d'après devient la prochaine
+        x.next = std::mem::take(&mut x.then);
+        x.empty_since = if x.next.is_empty() { Some(x.last_active) } else { None };
     }
     if let Some(t) = t {
         d.log("dos_step", &t, 0.0);

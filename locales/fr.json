@@ -287,5 +287,8 @@
   "set.nostep": "Sans prochaine étape",
   "dos.nostepTip": "Délai pour écrire une prochaine étape avant que le dossier soit perdu",
   "dos.abandon": "Abandonner",
-  "dos.abandonTip": "Envoie le dossier au cimetière. Pour le supprimer, va dans les archives."
+  "dos.abandonTip": "Envoie le dossier au cimetière. Pour le supprimer, va dans les archives.",
+  "rem.quiet": "Silence pendant le focus",
+  "rem.quietTip": "Aucun rappel pendant un focus : ils sonnent à la fin",
+  "dos.thenPh": "Ensuite ?"
 }
