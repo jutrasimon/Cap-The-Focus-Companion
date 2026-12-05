@@ -18,7 +18,7 @@ pub fn path() -> PathBuf {
 }
 
 #[cfg(windows)]
-fn stamp() -> String {
+pub fn stamp() -> String {
     unsafe {
         let mut t: windows_sys::Win32::Foundation::SYSTEMTIME = std::mem::zeroed();
         windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut t);
@@ -27,7 +27,7 @@ fn stamp() -> String {
 }
 
 #[cfg(not(windows))]
-fn stamp() -> String {
+pub fn stamp() -> String {
     let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
     format!("{ms}")
 }

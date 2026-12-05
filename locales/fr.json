@@ -291,5 +291,11 @@
   "rem.quiet": "Silence pendant le focus",
   "rem.quietTip": "Aucun rappel pendant un focus : ils sonnent à la fin",
   "dos.thenPh": "Ensuite ?",
-  "rem.settings": "Réglages"
+  "rem.settings": "Réglages",
+  "set.transfer": "Transfert",
+  "set.exportTip": "Exporter tout dans un fichier .cap sur le Bureau",
+  "set.importTip": "Importer un fichier .cap : remplace toutes les données de cet ordi. Cliquer deux fois.",
+  "set.exported": "{f} sur le Bureau",
+  "err.export": "Exportation impossible",
+  "err.importBad": "Ce fichier n'est pas un export de Cap"
 }

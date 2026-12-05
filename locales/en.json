@@ -291,5 +291,11 @@
   "rem.quiet": "Quiet during focus",
   "rem.quietTip": "No reminders during a focus: they ring when it ends",
   "dos.thenPh": "Then?",
-  "rem.settings": "Settings"
+  "rem.settings": "Settings",
+  "set.transfer": "Transfer",
+  "set.exportTip": "Export everything to a .cap file on the Desktop",
+  "set.importTip": "Import a .cap file: replaces all data on this computer. Click twice.",
+  "set.exported": "{f} on the Desktop",
+  "err.export": "Export failed",
+  "err.importBad": "This file is not a Cap export"
 }

@@ -466,6 +466,10 @@ impl Data {
     }
 
     fn save(&mut self) {
+        // Import en cours : les fichiers importés ne doivent pas être écrasés avant le redémarrage
+        if IMPORTED.load(std::sync::atomic::Ordering::Relaxed) {
+            return;
+        }
         if let Ok(p) = POS.lock() {
             if p[0].is_some() {
                 self.settings.main_pos = p[0];
@@ -1848,6 +1852,61 @@ fn open_data_folder(st: State<S>) {
     }
 }
 
+static IMPORTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Exporte tout (réglages, dossiers, sites, rappels, stats) dans un seul fichier .cap sur le Bureau,
+/// puis l'affiche dans l'Explorateur.
+#[tauri::command]
+fn export_data(app: AppHandle, st: State<S>) -> Result<String, String> {
+    let (cap, stats) = {
+        let mut d = st.d.lock().unwrap();
+        d.stats_dirty = true;
+        d.save();
+        let cap: Value = std::fs::read_to_string(&d.path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+        let stats: Value = std::fs::read_to_string(&d.stats_path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+        (cap, stats)
+    };
+    if cap.is_null() {
+        return Err(tr("err.export"));
+    }
+    let out = json!({ "format": "cap-export", "version": env!("CARGO_PKG_VERSION"), "exported_at": now_ms(), "cap": cap, "stats": stats });
+    let dir = app.path().desktop_dir().or_else(|_| app.path().document_dir()).map_err(|_| tr("err.export"))?;
+    let date: String = log::stamp().chars().take(10).collect();
+    let file = dir.join(format!("Cap-{date}.cap"));
+    std::fs::write(&file, serde_json::to_string_pretty(&out).unwrap_or_default()).map_err(|_| tr("err.export"))?;
+    clog!("export : {}", file.display());
+    #[cfg(windows)]
+    let _ = std::process::Command::new("explorer").arg(format!("/select,{}", file.display())).spawn();
+    Ok(file.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())
+}
+
+/// Remplace toutes les données par celles d'un fichier .cap (copie de sécurité gardée), puis redémarre.
+#[tauri::command]
+fn import_data(app: AppHandle, st: State<S>, content: String) -> Result<(), String> {
+    let v: Value = serde_json::from_str(&content).map_err(|_| tr("err.importBad"))?;
+    if v.get("format").and_then(|f| f.as_str()) != Some("cap-export") {
+        return Err(tr("err.importBad"));
+    }
+    let cap = v.get("cap").cloned().unwrap_or(Value::Null);
+    serde_json::from_value::<Saved>(cap.clone()).map_err(|_| tr("err.importBad"))?;
+    let stats = v.get("stats").cloned().unwrap_or(Value::Null);
+    let stats_ok = serde_json::from_value::<Stats>(stats.clone()).is_ok();
+    {
+        let d = st.d.lock().unwrap();
+        // Copie de sécurité de ce qui est remplacé
+        let _ = std::fs::copy(&d.path, d.path.with_file_name("cap.before-import.json"));
+        let _ = std::fs::copy(&d.stats_path, d.path.with_file_name("stats.before-import.json"));
+        IMPORTED.store(true, std::sync::atomic::Ordering::Relaxed);
+        write_json(&d.path, &cap);
+        if stats_ok {
+            write_json(&d.stats_path, &stats);
+        }
+    }
+    clog!("import : données remplacées, redémarrage"); // i18n-ok
+    clear_markers();
+    app.restart();
+}
+
 #[tauri::command]
 fn get_stats(st: State<S>) -> Value {
     let d = st.d.lock().unwrap();
@@ -2552,6 +2611,8 @@ fn main() {
             log_js,
             start_drag,
             open_log,
+            export_data,
+            import_data,
         ])
         .setup(move |app| {
             STARTED.store(now_ms(), std::sync::atomic::Ordering::Relaxed);

@@ -438,7 +438,10 @@ function renderSettings() {
     <div class="ab"><span>${t("set.built")}</span><b>${new Date(ab.built).toLocaleString(LOC(), { dateStyle: "medium", timeStyle: "short" })}</b></div>
     <div class="ab"><span>${t("set.extShipped")}</span><b>${esc(ab.ext_version)}</b></div>
     <div class="ab"><span>${t("set.data")}</span><b class="path" title="${esc(ab.data_dir)}">${esc(ab.data_dir)}</b><button class="icon-btn sm" id="openData" title="${t("set.openFolder")}">${I.folder}</button></div>
-    <div class="ab"><span>${t("set.log")}</span><b class="path">cap.log</b><button class="icon-btn sm" id="openLog" title="${t("set.openLog")}">${I.book}</button></div>`);
+    <div class="ab"><span>${t("set.log")}</span><b class="path">cap.log</b><button class="icon-btn sm" id="openLog" title="${t("set.openLog")}">${I.book}</button></div>
+    <div class="ab"><span>${t("set.transfer")}</span><b class="path" id="xferMsg"></b>
+      <button class="icon-btn sm" id="exportBtn" data-tip="${esc(t("set.exportTip"))}">${I.up}</button>
+      <button class="icon-btn sm del" id="importBtn" data-tip="${esc(t("set.importTip"))}">${I.down}</button></div>`);
 }
 
 // ---------------------------------------------------- stats
@@ -826,7 +829,23 @@ function bind() {
     updBusy = false;
     renderSettings();
   };
-  $("about").onclick = (e) => { if (e.target.closest("#openData")) invoke("open_data_folder"); if (e.target.closest("#openLog")) invoke("open_log"); };
+  $("about").onclick = (e) => {
+    if (e.target.closest("#openData")) invoke("open_data_folder");
+    if (e.target.closest("#openLog")) invoke("open_log");
+    if (e.target.closest("#exportBtn")) {
+      invoke("export_data").then((f) => ($("xferMsg").textContent = t("set.exported", { f }))).catch((err) => ($("xferMsg").textContent = String(err)));
+    }
+    // Importer remplace tout : premier clic arme, second ouvre le choix du fichier
+    const ib = e.target.closest("#importBtn");
+    if (ib && armed(ib)) $("importFile").click();
+  };
+  $("importFile").onchange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try { await invoke("import_data", { content: await f.text() }); }
+    catch (err) { $("xferMsg").textContent = String(err); }
+  };
   $("quitBtn").onclick = (e) => { if (armed(e.currentTarget)) invoke("quit"); };
   $("quitBtn").classList.add("del");
 
