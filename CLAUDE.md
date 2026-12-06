@@ -25,4 +25,5 @@
 
 ## Publier
 - `python scripts/bump.py X.Y.Z`, puis un commit dont le message commence par `vX.Y.Z` sur `main`.
+- L'extension a sa propre version : `bump.py` ne la change que si ses fichiers ont changé (`scripts/ext.lock`). Ne jamais la modifier à la main.
 - Tester avec de vrais clics (Playwright) : un clic simulé en JS ne donne pas le focus et masque des bogues.
