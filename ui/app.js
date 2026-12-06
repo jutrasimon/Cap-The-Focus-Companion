@@ -34,6 +34,7 @@ const lifeStep = (pct, dir) => {
 // Délai d'un dossier sans prochaine étape, en heures
 const NOSTEP = [3, 6, 12, 24, 48, 72, 168];
 const hoursTxt = (h) => (h < 48 ? t("fmt.lifeHours", { n: h }) : t("fmt.lifeDays", { n: Math.round(h / 24) }));
+let updErr = "";
 let tab = "dossiers", lastTab = "dossiers";
 let hadSession = false;
 let minutes = 25, primed = false;
@@ -820,7 +821,7 @@ function bind() {
     updBusy = true;
     if (S.update) {
       $("updTxt").textContent = t("set.updInstalling", { v: S.update });
-      try { await invoke("install_update"); } catch (e) { $("updTxt").textContent = String(e); }
+      try { await invoke("install_update"); updErr = ""; } catch (e) { updErr = String(e); }
     } else {
       $("updTxt").textContent = t("set.updChecking");
       try { S.update = await invoke("check_update"); } catch { S.update = null; }
@@ -828,6 +829,8 @@ function bind() {
     }
     updBusy = false;
     renderSettings();
+    // L'erreur reste affichée (sinon le rendu suivant l'efface et on croit que ça boucle)
+    if (updErr) { $("updTxt").textContent = t("set.updFailed", { e: updErr }); $("updTxt").title = updErr; }
   };
   $("about").onclick = (e) => {
     if (e.target.closest("#openData")) invoke("open_data_folder");

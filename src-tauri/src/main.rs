@@ -1836,10 +1836,16 @@ async fn check_update(app: AppHandle) -> Option<String> {
 #[tauri::command]
 async fn install_update(app: AppHandle) -> Result<(), String> {
     use tauri_plugin_updater::UpdaterExt;
-    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    let fail = |step: &str, e: String| {
+        clog!("ÉCHEC mise à jour ({step}) : {e}");
+        e
+    };
+    let update = app.updater().map_err(|e| fail("init", e.to_string()))?.check().await.map_err(|e| fail("vérification", e.to_string()))?;
     let Some(update) = update else { return Err(tr("err.upToDate")) };
-    clear_light_guard(&app.state::<S>());
-    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    clog!("mise à jour {} -> {} : téléchargement", env!("CARGO_PKG_VERSION"), update.version);
+    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| fail("installation", e.to_string()))?;
+    clog!("mise à jour installée, redémarrage"); // i18n-ok
+    clear_markers();
     app.restart();
 }
 

@@ -297,5 +297,6 @@
   "set.importTip": "Importer un fichier .cap : remplace toutes les données de cet ordi. Cliquer deux fois.",
   "set.exported": "{f} sur le Bureau",
   "err.export": "Exportation impossible",
-  "err.importBad": "Ce fichier n'est pas un export de Cap"
+  "err.importBad": "Ce fichier n'est pas un export de Cap",
+  "set.updFailed": "Échec : {e}"
 }
