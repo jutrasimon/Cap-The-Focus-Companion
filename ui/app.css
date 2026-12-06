@@ -511,3 +511,33 @@ span.actif:hover { background: rgba(42,35,24,.12); }
 .ext-warn span { flex: 1; min-width: 0; color: var(--text); }
 .ext-warn i svg { width: 15px; height: 15px; display: block; }
 .ext-warn .chip-btn { padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: var(--bad); color: #fff; }
+
+/* ---------- Dossiers harmonisés avec le reste de l'app : cartes sombres, couleur en accent ---------- */
+.postit {
+  min-height: 132px; padding: 12px 12px 8px; border-radius: 13px; transform: none;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: none;
+  border-top: 3px solid var(--pc);
+}
+.postit:hover { box-shadow: none; background: var(--panel-hi); }
+.postit .pt { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.postit .pnext { background: rgba(255,255,255,.05); border-radius: 9px; }
+.postit .pnext.empty { background: transparent; outline: 1px dashed var(--faint); }
+.postit .pnext .ck { border-color: var(--muted); }
+.postit .pnext .ck:not(:disabled):hover { background: var(--ok); border-color: var(--ok); }
+.postit .pnext .ck::after { border-color: #10131a; }
+.postit .pnext .nx { font-weight: 500; color: var(--text); }
+.postit .pnext .nx:empty::before { color: var(--faint); }
+.postit .pthen .tdot { background: var(--faint); }
+.postit .pthen .nx { color: var(--muted); }
+.postit .pthen .nx:empty::before { color: var(--faint); }
+.postit .pf .mini-btn { color: var(--faint); }
+.postit .pf .mini-btn:hover, .postit .pf .mini-btn.on { background: var(--panel-hi); color: var(--text); }
+.actif, span.actif { height: 22px; background: rgba(255,255,255,.06); color: var(--muted); font-weight: 600; font-size: 11px; justify-content: flex-start; padding-left: 8px; }
+span.actif:hover { background: rgba(255,255,255,.06); }
+.actif .af { background: color-mix(in srgb, var(--pc) 30%, transparent); }
+.actif.low { color: var(--text); }
+.actif.low .af { background: color-mix(in srgb, var(--bad) 40%, transparent); }
+.postit.nostep { box-shadow: none; border-color: color-mix(in srgb, var(--bad) 55%, transparent); border-top-color: var(--bad); }
+.postit.nostep .pnext.empty { outline-color: color-mix(in srgb, var(--bad) 70%, transparent); }
+.postit.lost { filter: none; opacity: .55; }
+.postit .ghost { color: var(--faint); }

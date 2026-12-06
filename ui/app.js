@@ -35,6 +35,7 @@ const lifeStep = (pct, dir) => {
 const NOSTEP = [3, 6, 12, 24, 48, 72, 168];
 const hoursTxt = (h) => (h < 48 ? t("fmt.lifeHours", { n: h }) : t("fmt.lifeDays", { n: Math.round(h / 24) }));
 let updErr = "";
+let focusDossier = null; // dossier dont une étape vient d'être cochée : on y revient pour écrire la suivante
 let guideOpen = null; // null : automatique
 let tab = "dossiers", lastTab = "dossiers";
 let hadSession = false;
@@ -263,6 +264,22 @@ function renderDossiers() {
         ${archExpanded === x.id && x.notes ? `<div class="arch-notes">${esc(x.notes)}</div>` : ""}
       </div>`;
     }).join("") : `<div class="empty-ico" title="${t("dos.empty")}">${archMode === "done" ? I.check : I.skull}</div>`);
+  }
+  // Étape cochée : le dossier a changé de place, on le ramène à l'écran et on ouvre le champ s'il est vide
+  if (focusDossier != null) {
+    const x = S.dossiers.find((d) => d.id === focusDossier.id);
+    if (!x) focusDossier = null;
+    else if (x.activations !== focusDossier.acts) {
+      const id = focusDossier.id;
+      focusDossier = null;
+      requestAnimationFrame(() => {
+        const p = document.querySelector(`.postit[data-id="${id}"]`);
+        if (!p) return;
+        p.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        const nx = p.querySelector(".pnext .nx");
+        if (nx && !nx.textContent) nx.focus();
+      });
+    }
   }
 }
 
@@ -667,7 +684,7 @@ function bind() {
     const t = e.target;
     const act = t.closest("[data-act]");
     const st = t.closest("[data-step]");
-    if (st) { st.closest(".postit").querySelector(".actif").classList.add("pop"); return invoke("dossier_step_done", { id: +st.dataset.step }); }
+    if (st) { st.closest(".postit").querySelector(".actif").classList.add("pop"); { const d0 = S.dossiers.find((d) => d.id === +st.dataset.step); focusDossier = { id: d0.id, acts: d0.activations }; } return invoke("dossier_step_done", { id: +st.dataset.step }); }
     if (act) { act.classList.add("pop"); setTimeout(() => act.classList.remove("pop"), 500); return invoke("dossier_activate", { id: +act.dataset.act }); }
     const dn = t.closest("[data-done]");
     if (dn) return invoke("dossier_set_state", { id: +dn.dataset.done, state: "done" });
