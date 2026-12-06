@@ -35,6 +35,7 @@ const lifeStep = (pct, dir) => {
 const NOSTEP = [3, 6, 12, 24, 48, 72, 168];
 const hoursTxt = (h) => (h < 48 ? t("fmt.lifeHours", { n: h }) : t("fmt.lifeDays", { n: Math.round(h / 24) }));
 let updErr = "";
+let guideOpen = null; // null : automatique
 let tab = "dossiers", lastTab = "dossiers";
 let hadSession = false;
 let minutes = 25, primed = false;
@@ -112,6 +113,14 @@ function showTab(name) {
   $("perfBtn").classList.toggle("on", t_ === "perf");
   clearInterval(perfTimer);
   if (t_ === "perf") { pollPerf(); perfTimer = setInterval(pollPerf, 1000); }
+  // Retour sur Focus : l'anneau se place d'un coup, sans rejouer son animation
+  if (t_ === "focus") {
+    const r = $("ring");
+    r.style.transition = "none";
+    if (S) render();
+    void r.getBoundingClientRect();
+    requestAnimationFrame(() => (r.style.transition = ""));
+  }
   if (t_ === "stats") loadStats();
   if (t_ === "settings") refresh();
   render();
@@ -429,6 +438,7 @@ function renderSettings() {
   const ab = S.about;
   if (!ab) return;
   const list = ab.browsers || [];
+  $("extGuide").classList.toggle("hidden", !(guideOpen ?? list.length === 0));
   setHTML($("browserList"), list.length ? list.map((b) => {
     const old = b.version !== ab.ext_version; // une extension sans version est forcément ancienne
     return `<div class="row"><b>${esc(BNAME[b.name] || b.name)}</b><span class="muted">${esc(b.version || "?")}</span>
@@ -793,6 +803,15 @@ function bind() {
   };
   $("decayStep").onclick = (e) => { const b = e.target.closest("[data-dd]"); if (b) saveSettings((c) => (c.dossier_decay = lifeStep(c.dossier_decay, +b.dataset.dd))); };
   $("openExt").onclick = () => invoke("open_extension_folder");
+  // Guide d'installation de l'extension : ouvert d'office tant qu'aucun navigateur n'est connecté
+  $("extHelp").onclick = () => { guideOpen = !(guideOpen ?? !$("extGuide").classList.contains("hidden")); renderSettings(); };
+  document.querySelectorAll("#extGuide [data-copy]").forEach((b) => (b.textContent = b.dataset.copy));
+  $("extGuide").onclick = async (e) => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    const txt = b.id === "copyExtPath" ? await invoke("extension_path") : b.dataset.copy;
+    try { await navigator.clipboard.writeText(txt); toast(t("guide.copied")); } catch (_) {}
+  };
   // Raccourcis : clic sur la ligne, puis la combinaison voulue
   document.querySelectorAll(".row.sc").forEach((row) => {
     row.onclick = () => {
@@ -841,13 +860,6 @@ function bind() {
     // Importer remplace tout : premier clic arme, second ouvre le choix du fichier
     const ib = e.target.closest("#importBtn");
     if (ib && armed(ib)) invoke("import_pick").catch((err) => ($("xferMsg").textContent = String(err)));
-  };
-  $("importFile").onchange = async (e) => {
-    const f = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!f) return;
-    try { await invoke("import_data", { content: await f.text() }); }
-    catch (err) { $("xferMsg").textContent = String(err); }
   };
   $("quitBtn").onclick = (e) => { if (armed(e.currentTarget)) invoke("quit"); };
   $("quitBtn").classList.add("del");

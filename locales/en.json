@@ -299,5 +299,12 @@
   "err.export": "Export failed",
   "err.importBad": "This file is not a Cap export",
   "set.updFailed": "Failed: {e}",
-  "set.capFile": "Cap export"
+  "set.capFile": "Cap export",
+  "set.extHelp": "How to connect a browser",
+  "guide.s1": "Open the browser's extensions page (click to copy the address, then paste it in the address bar)",
+  "guide.s2": "Turn on Developer mode",
+  "guide.s3": "Click Load unpacked and paste the extension folder",
+  "guide.s4": "The browser shows up in the list above within seconds",
+  "guide.copyPath": "Copy the folder",
+  "guide.copied": "Copied"
 }

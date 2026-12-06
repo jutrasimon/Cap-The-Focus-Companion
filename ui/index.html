@@ -6,7 +6,6 @@
   <link rel="stylesheet" href="app.css" />
 </head>
 <body>
-  <input type="file" id="importFile" accept=".cap" hidden />
   <div class="card" id="card">
     <header id="hdr">
       <div class="brand"><img src="mark.png" alt="" /><span>Cap</span><small id="verTag"></small></div>
@@ -121,8 +120,14 @@
           <div class="row"><i data-i="globe"></i><b data-t="set.lang">Langue</b><select class="sel" id="langSel"></select><button class="icon-btn sm" id="langImport" data-i="up" data-t-tip="set.langImport"></button><button class="icon-btn sm" id="langFolder" data-i="folder" data-t-tip="set.langFolder"></button><input type="file" id="langFile" accept=".json,application/json" hidden /></div>
           <div class="row clickable sc" data-sc="open" data-t-tip="set.scTip"><i data-i="keyboard"></i><b data-t="set.scOpen">Ouvrir / réduire</b><kbd id="scOpen"></kbd><span class="scs" id="scOpenOk"></span></div>
           <div class="row clickable sc" data-sc="quick" data-t-tip="set.scTip"><i data-i="keyboard"></i><b data-t="set.scQuick">Rappel unique</b><kbd id="scQuick"></kbd><span class="scs" id="scQuickOk"></span></div>
-          <div class="sec-t"><i data-i="plug"></i><span data-t="set.browsers">Navigateurs</span><button class="icon-btn sm" id="openExt" data-i="folder" data-t-tip="set.extFolder"></button></div>
+          <div class="sec-t"><i data-i="plug"></i><span data-t="set.browsers">Navigateurs</span><button class="icon-btn sm" id="extHelp" data-i="help" data-t-tip="set.extHelp"></button><button class="icon-btn sm" id="openExt" data-i="folder" data-t-tip="set.extFolder"></button></div>
           <div class="list" id="browserList"></div>
+          <ol class="guide hidden" id="extGuide">
+            <li><span data-t="guide.s1">Ouvre la page des extensions du navigateur</span><button class="chip" data-copy="edge://extensions"></button><button class="chip" data-copy="chrome://extensions"></button><button class="chip" data-copy="brave://extensions"></button></li>
+            <li><span data-t="guide.s2">Active le mode développeur</span></li>
+            <li><span data-t="guide.s3">Charge l'extension non empaquetée et colle ce dossier</span><button class="chip" id="copyExtPath" data-t="guide.copyPath">Copier le dossier</button></li>
+            <li><span data-t="guide.s4">Le navigateur apparaît ici, connecté</span></li>
+          </ol>
           <div class="sec-t"><i data-i="star"></i><span data-t="set.about">À propos</span></div>
           <div class="row upd" id="updRow"><i data-i="down"></i><b id="updTxt"></b><button class="icon-btn sm" id="updBtn"></button></div>
           <div class="about" id="about"></div>

@@ -781,6 +781,15 @@ fn ensure_window(app: &AppHandle, label: &str) -> Option<WebviewWindow> {
     clog!("fenêtre {label} créée");
     watch_webview(&win);
     if label == "main" {
+        // Pas d'animation Windows vers la barre des tâches : la fenêtre apparaît et disparaît sur place
+        #[cfg(windows)]
+        if let Ok(h) = win.hwnd() {
+            unsafe {
+                use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_TRANSITIONS_FORCEDISABLED};
+                let on: i32 = 1;
+                DwmSetWindowAttribute(h.0 as _, DWMWA_TRANSITIONS_FORCEDISABLED as u32, &on as *const i32 as _, 4);
+            }
+        }
         let app2 = app.clone();
         let w2 = win.clone();
         win.on_window_event(move |e| match e {
@@ -2433,16 +2442,27 @@ fn set_autostart(app: AppHandle, on: bool) -> bool {
     al.is_enabled().unwrap_or(false)
 }
 
-#[tauri::command]
-fn open_extension_folder(app: AppHandle) -> bool {
+fn extension_dir(app: &AppHandle) -> Option<PathBuf> {
     let candidates = [
         app.path().resource_dir().ok(),
         std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())),
     ];
-    let Some(dir) = candidates.into_iter().flatten().find(|d| d.join("extension").exists()) else { return false };
+    candidates.into_iter().flatten().map(|d| d.join("extension")).find(|d| d.exists())
+}
+
+#[tauri::command]
+fn open_extension_folder(app: AppHandle) -> bool {
+    let Some(_dir) = extension_dir(&app) else { return false };
     #[cfg(windows)]
-    let _ = std::process::Command::new("explorer").arg(dir.join("extension")).spawn();
+    let _ = std::process::Command::new("explorer").arg(_dir).spawn();
     true
+}
+
+/// Chemin du dossier de l'extension, à coller dans « Charger l'extension non empaquetée »
+#[tauri::command]
+fn extension_path(app: AppHandle) -> String {
+    let p = extension_dir(&app).map(|d| d.to_string_lossy().to_string()).unwrap_or_default();
+    p.trim_start_matches(r"\\?\").to_string()
 }
 
 #[tauri::command]
@@ -2658,6 +2678,7 @@ fn main() {
             export_data,
             import_data,
             import_pick,
+            extension_path,
         ])
         .setup(move |app| {
             STARTED.store(now_ms(), std::sync::atomic::Ordering::Relaxed);

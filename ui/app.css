@@ -498,3 +498,10 @@ span.actif:hover { background: rgba(42,35,24,.12); }
 .postit .pthen .nx { flex: 1; font-size: 11.5px; font-weight: 500; line-height: 17px; color: #4a4030; outline: 0; overflow-wrap: anywhere; cursor: text; user-select: text; }
 .postit .pthen .nx:empty::before { content: attr(data-ph); color: rgba(42,35,24,.38); }
 .postit .pgrow { flex: 1; min-height: 8px; }
+
+/* Guide d'installation de l'extension */
+.guide { margin: 8px 0 0; padding: 10px 12px 10px 30px; border: 1px dashed var(--line); border-radius: 12px; display: grid; gap: 8px; font-size: 12.5px; color: var(--text); }
+.guide li::marker { color: var(--accent); font-weight: 700; }
+.guide li span { display: block; }
+.guide .chip { margin: 5px 5px 0 0; padding: 3px 8px; border-radius: 7px; background: var(--panel-hi); color: var(--muted); font-size: 11.5px; font-family: ui-monospace, Consolas, monospace; }
+.guide .chip:hover { color: var(--text); }

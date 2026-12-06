@@ -299,5 +299,12 @@
   "err.export": "Exportation impossible",
   "err.importBad": "Ce fichier n'est pas un export de Cap",
   "set.updFailed": "Échec : {e}",
-  "set.capFile": "Export de Cap"
+  "set.capFile": "Export de Cap",
+  "set.extHelp": "Comment connecter un navigateur",
+  "guide.s1": "Ouvre la page des extensions du navigateur (clique pour copier l'adresse, puis colle-la dans la barre d'adresse)",
+  "guide.s2": "Active « Mode développeur » (Developer mode)",
+  "guide.s3": "Clique « Charger l'extension non empaquetée » (Load unpacked) et colle le dossier de l'extension",
+  "guide.s4": "Le navigateur apparaît dans la liste au-dessus en quelques secondes",
+  "guide.copyPath": "Copier le dossier",
+  "guide.copied": "Copié"
 }
