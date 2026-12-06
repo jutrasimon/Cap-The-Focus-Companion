@@ -927,6 +927,8 @@ fn apply_mode_now(app: &AppHandle, mode: &str, focus: bool) {
     let px = |v: f64| (v * sc).round() as i32;
     let size = |label: &str, d: (f64, f64)| {
         app.get_webview_window(label)
+            // Fenêtre réduite : Windows renvoie une taille factice, on prend la taille prévue
+            .filter(|w| !w.is_minimized().unwrap_or(false))
             .and_then(|w| w.outer_size().ok())
             .filter(|s| s.width > 0)
             .map(|s| (s.width as i32, s.height as i32))
