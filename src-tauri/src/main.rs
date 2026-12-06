@@ -195,6 +195,8 @@ struct Settings {
     lang: String,
     /// Rappels ratés de suite avant la mise en pause
     misses_to_pause: u32,
+    /// L'utilisateur a choisi d'ignorer l'avertissement « extension non connectée »
+    ext_warn_off: bool,
     /// Mode léger : sans accélération graphique, un seul processus d'affichage
     light: bool,
     /// Migration 1.8.1 : le mode léger repasse à non (plantages soupçonnés)
@@ -233,6 +235,7 @@ impl Default for Settings {
             sc_quick: "ctrl+alt+r".into(),
             lang: "auto".into(),
             misses_to_pause: 2,
+            ext_warn_off: false,
             light: false,
             light_v2: false,
             away_since: None,
@@ -633,6 +636,8 @@ impl Data {
             "settings": self.settings,
             "dossiers": self.dossiers_json(now),
             "gauges": self.gauges_json(now),
+            "browsers": self.ext_connected(now).iter().map(|b| json!({ "name": b, "version": self.ext_ver.get(b).cloned().unwrap_or_default() })).collect::<Vec<_>>(),
+            "ext_version": env!("CAP_EXT_VERSION"),
             "ext": self.ext_connected(now),
             "next": self.next_reminder(now),
             "missed": self.missed_streak,

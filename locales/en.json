@@ -308,5 +308,9 @@
   "guide.copyPath": "Copy the folder",
   "guide.copied": "Copied",
   "rem.soundOnce": "Sound for one-time reminders",
-  "rem.soundRec": "Sound for recurring reminders"
+  "rem.soundRec": "Sound for recurring reminders",
+  "extw.none": "Extension not connected: sites are not blocked",
+  "extw.old": "Extension needs an update",
+  "extw.fix": "Connect",
+  "extw.ignore": "Ignore: I don't use the extension"
 }

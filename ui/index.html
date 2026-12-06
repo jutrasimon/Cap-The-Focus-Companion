@@ -20,7 +20,7 @@
     <nav class="tabs" id="tabs">
       <button data-tab="focus"><i data-i="timer"></i><span data-t="tab.focus">Focus</span></button>
       <button data-tab="dossiers"><i data-i="folder"></i><span data-t="tab.dossiers">Dossiers</span></button>
-      <button data-tab="jauges"><i data-i="globe"></i><span data-t="tab.sites">Sites</span></button>
+      <button data-tab="jauges" id="tabSites"><i data-i="globe"></i><span data-t="tab.sites">Sites</span></button>
       <button data-tab="rappels" id="tabRappels"><i data-i="bell"></i><span data-t="tab.rappels">Rappels</span></button>
       <button data-tab="stats"><i data-i="chart"></i><span data-t="tab.stats">Stats</span></button>
     </nav>
@@ -68,6 +68,7 @@
 
       <!-- Jauges -->
       <section class="view hidden" data-view="jauges">
+        <div class="ext-warn hidden" id="extWarn"><i data-i="plug"></i><span id="extWarnTxt"></span><button class="chip-btn" id="extWarnFix" data-t="extw.fix">Connecter</button><button class="icon-btn sm" id="extWarnOff" data-i="x" data-t-tip="extw.ignore"></button></div>
         <form class="add-row" id="addSite"><button type="button" class="icon-btn" id="siteMode"></button><input id="siteInput" data-t-ph="site.ph" spellcheck="false" autocomplete="off" /><button type="submit" class="icon-btn solid" data-i="plus" data-t-tip="dos.add"></button></form>
         <div class="list" id="siteList"></div>
       </section>

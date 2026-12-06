@@ -308,5 +308,9 @@
   "guide.copyPath": "Copier le dossier",
   "guide.copied": "Copié",
   "rem.soundOnce": "Son des rappels uniques",
-  "rem.soundRec": "Son des rappels récurrents"
+  "rem.soundRec": "Son des rappels récurrents",
+  "extw.none": "Extension non connectée : les sites ne sont pas bloqués",
+  "extw.old": "Extension à mettre à jour",
+  "extw.fix": "Connecter",
+  "extw.ignore": "Ignorer : je n'utilise pas l'extension"
 }

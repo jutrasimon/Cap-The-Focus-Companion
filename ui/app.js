@@ -130,6 +130,13 @@ function showTab(name) {
 function render() {
   if (!S) return;
   $("tabRappels").classList.toggle("alert", !S.settings.reminders_on);
+  // Extension absente ou ancienne : les sites ne sont pas (bien) bloqués. Signalé sur l'onglet Sites, ignorable.
+  const ext = S.browsers || [];
+  const extState = !ext.length ? "none" : ext.some((b) => b.version !== S.ext_version) ? "old" : "ok";
+  const warn = extState !== "ok" && !S.settings.ext_warn_off && S.settings.sites.length > 0;
+  $("tabSites").classList.toggle("alert", warn);
+  $("extWarn").classList.toggle("hidden", !warn);
+  if (warn) $("extWarnTxt").textContent = t(extState === "none" ? "extw.none" : "extw.old");
   const away = S.settings.away_since != null;
   document.body.classList.toggle("is-away", away);
   $("awayBtn").classList.toggle("away", away);
@@ -439,10 +446,10 @@ function renderSettings() {
   }
   const ab = S.about;
   if (!ab) return;
-  const list = ab.browsers || [];
+  const list = S.browsers || ab.browsers || [];
   $("extGuide").classList.toggle("hidden", !(guideOpen ?? list.length === 0));
   setHTML($("browserList"), list.length ? list.map((b) => {
-    const old = b.version !== ab.ext_version; // une extension sans version est forcément ancienne
+    const old = b.version !== (S.ext_version || ab.ext_version); // une extension sans version est forcément ancienne
     return `<div class="row"><b>${esc(BNAME[b.name] || b.name)}</b><span class="muted">${esc(b.version || "?")}</span>
       <span class="${old ? "warn" : "okc"}" title="${old ? esc(t("set.extOld", { v: b.version || t("set.extOldName"), n: ab.ext_version })) : t("set.upToDate")}">${old ? I.repeat : I.check}</span></div>`;
   }).join("") : `<div class="row"><b class="muted">${t("set.noBrowser")}</b></div>`);
@@ -807,6 +814,8 @@ function bind() {
   };
   $("decayStep").onclick = (e) => { const b = e.target.closest("[data-dd]"); if (b) saveSettings((c) => (c.dossier_decay = lifeStep(c.dossier_decay, +b.dataset.dd))); };
   $("openExt").onclick = () => invoke("open_extension_folder");
+  $("extWarnFix").onclick = () => { guideOpen = true; showTab("settings"); renderSettings(); $("extGuide").scrollIntoView({ block: "center" }); };
+  $("extWarnOff").onclick = () => saveSettings((c) => (c.ext_warn_off = true));
   // Guide d'installation de l'extension : ouvert d'office tant qu'aucun navigateur n'est connecté
   $("extHelp").onclick = () => { guideOpen = !(guideOpen ?? !$("extGuide").classList.contains("hidden")); renderSettings(); };
   document.querySelectorAll("#extGuide [data-copy]").forEach((b) => (b.textContent = b.dataset.copy));
