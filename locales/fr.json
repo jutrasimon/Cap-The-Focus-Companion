@@ -306,5 +306,7 @@
   "guide.s3": "Clique « Charger l'extension non empaquetée » (Load unpacked) et colle le dossier de l'extension",
   "guide.s4": "Le navigateur apparaît dans la liste au-dessus en quelques secondes",
   "guide.copyPath": "Copier le dossier",
-  "guide.copied": "Copié"
+  "guide.copied": "Copié",
+  "rem.soundOnce": "Son des rappels uniques",
+  "rem.soundRec": "Son des rappels récurrents"
 }

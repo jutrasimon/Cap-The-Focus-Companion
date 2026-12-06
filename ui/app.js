@@ -307,6 +307,8 @@ function saveSettings(mut) {
 // ---------------------------------------------------- rappels
 function renderRappels() {
   $("quietSwitch").classList.toggle("on", S.settings.quiet_focus !== false);
+  $("sndOnceSwitch").classList.toggle("on", S.settings.sound_once !== false);
+  $("sndRecSwitch").classList.toggle("on", !!S.settings.sound_rec);
   const on = S.settings.reminders_on;
   $("masterRow").classList.toggle("off", !on);
   $("masterIco").innerHTML = on ? I.bell : I.bellOff;
@@ -792,6 +794,8 @@ function bind() {
   // Réglages
   $("autoRow").onclick = async () => { S.autostart = await invoke("set_autostart", { on: !S.autostart }); renderSettings(); };
   $("soundRow").onclick = () => saveSettings((c) => (c.sound = !c.sound));
+  $("sndOnceRow").onclick = () => saveSettings((c) => (c.sound_once = c.sound_once === false));
+  $("sndRecRow").onclick = () => saveSettings((c) => (c.sound_rec = !c.sound_rec));
   $("quietRow").onclick = () => saveSettings((c) => (c.quiet_focus = c.quiet_focus === false));
   $("nostepStep").onclick = (e) => {
     const b = e.target.closest("[data-nh]");

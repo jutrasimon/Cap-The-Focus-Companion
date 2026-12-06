@@ -306,5 +306,7 @@
   "guide.s3": "Click Load unpacked and paste the extension folder",
   "guide.s4": "The browser shows up in the list above within seconds",
   "guide.copyPath": "Copy the folder",
-  "guide.copied": "Copied"
+  "guide.copied": "Copied",
+  "rem.soundOnce": "Sound for one-time reminders",
+  "rem.soundRec": "Sound for recurring reminders"
 }

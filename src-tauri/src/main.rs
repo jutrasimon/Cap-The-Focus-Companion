@@ -181,6 +181,9 @@ struct Settings {
     nostep_hours: f64,
     /// Aucun rappel ne sonne pendant un focus ; ils attendent la fin
     quiet_focus: bool,
+    /// Son à l'arrivée d'un rappel unique / d'un rappel récurrent
+    sound_once: bool,
+    sound_rec: bool,
     /// "full", "mini" ou "closed"
     mode: String,
     main_pos: Option<[i32; 2]>,
@@ -221,6 +224,8 @@ impl Default for Settings {
             dossier_decay: 10.0,
             nostep_hours: 24.0,
             quiet_focus: true,
+            sound_once: true,
+            sound_rec: false,
             mode: "full".into(),
             main_pos: None,
             mini_pos: None,
@@ -1269,7 +1274,8 @@ fn ticker(app: AppHandle, sh: S) {
             if d.nudge.is_none() && show.is_none() && !away && !quiet {
                 if let Some(i) = d.settings.reminders.iter().position(|r| r.once_at.map_or(false, |t| t <= now)) {
                     let r = d.settings.reminders.remove(i);
-                    let n = reminder_nudge(&r, true);
+                    let mut n = reminder_nudge(&r, true);
+                    n.chime = d.settings.sound_once;
                     show = Some(d.arm_nudge(n));
                     changed = true;
                 }
@@ -1288,7 +1294,8 @@ fn ticker(app: AppHandle, sh: S) {
                     }
                     if now >= due && d.nudge.is_none() && show.is_none() && now.saturating_sub(d.last_nudge) >= NUDGE_GAP_MS {
                         d.due.insert(r.id.clone(), now + every);
-                        let n = reminder_nudge(r, false);
+                        let mut n = reminder_nudge(r, false);
+                        n.chime = d.settings.sound_rec;
                         show = Some(d.arm_nudge(n));
                         break;
                     }
