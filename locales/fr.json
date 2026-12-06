@@ -298,5 +298,6 @@
   "set.exported": "{f} sur le Bureau",
   "err.export": "Exportation impossible",
   "err.importBad": "Ce fichier n'est pas un export de Cap",
-  "set.updFailed": "Échec : {e}"
+  "set.updFailed": "Échec : {e}",
+  "set.capFile": "Export de Cap"
 }

@@ -298,5 +298,6 @@
   "set.exported": "{f} on the Desktop",
   "err.export": "Export failed",
   "err.importBad": "This file is not a Cap export",
-  "set.updFailed": "Failed: {e}"
+  "set.updFailed": "Failed: {e}",
+  "set.capFile": "Cap export"
 }

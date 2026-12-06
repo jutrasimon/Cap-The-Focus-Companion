@@ -1887,6 +1887,44 @@ fn export_data(app: AppHandle, st: State<S>) -> Result<String, String> {
 }
 
 /// Remplace toutes les données par celles d'un fichier .cap (copie de sécurité gardée), puis redémarre.
+/// Choix du fichier .cap par la boîte de dialogue de Windows (le champ fichier de la page ne s'ouvrait pas)
+#[tauri::command]
+async fn import_pick(app: AppHandle) -> Result<bool, String> {
+    let filter = format!("{} (*.cap)\0*.cap\0\0", tr("set.capFile"));
+    let path = tauri::async_runtime::spawn_blocking(move || open_file_dialog(&filter)).await.ok().flatten();
+    let Some(path) = path else { return Ok(false) };
+    clog!("import : fichier choisi {}", path.display());
+    let content = std::fs::read_to_string(&path).map_err(|_| tr("err.importBad"))?;
+    let st = app.state::<S>();
+    import_data(app.clone(), st, content)?;
+    Ok(true)
+}
+
+#[cfg(windows)]
+fn open_file_dialog(filter: &str) -> Option<PathBuf> {
+    use windows_sys::Win32::UI::Controls::Dialogs::*;
+    let filter_w: Vec<u16> = filter.encode_utf16().collect();
+    let mut buf = vec![0u16; 1024];
+    unsafe {
+        let mut ofn: OPENFILENAMEW = std::mem::zeroed();
+        ofn.lStructSize = std::mem::size_of::<OPENFILENAMEW>() as u32;
+        ofn.lpstrFilter = filter_w.as_ptr();
+        ofn.lpstrFile = buf.as_mut_ptr();
+        ofn.nMaxFile = buf.len() as u32;
+        ofn.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+        if GetOpenFileNameW(&mut ofn) == 0 {
+            return None;
+        }
+    }
+    let n = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    Some(PathBuf::from(String::from_utf16_lossy(&buf[..n])))
+}
+
+#[cfg(not(windows))]
+fn open_file_dialog(_: &str) -> Option<PathBuf> {
+    None
+}
+
 #[tauri::command]
 fn import_data(app: AppHandle, st: State<S>, content: String) -> Result<(), String> {
     let v: Value = serde_json::from_str(&content).map_err(|_| tr("err.importBad"))?;
@@ -2619,6 +2657,7 @@ fn main() {
             open_log,
             export_data,
             import_data,
+            import_pick,
         ])
         .setup(move |app| {
             STARTED.store(now_ms(), std::sync::atomic::Ordering::Relaxed);

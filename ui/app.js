@@ -840,7 +840,7 @@ function bind() {
     }
     // Importer remplace tout : premier clic arme, second ouvre le choix du fichier
     const ib = e.target.closest("#importBtn");
-    if (ib && armed(ib)) $("importFile").click();
+    if (ib && armed(ib)) invoke("import_pick").catch((err) => ($("xferMsg").textContent = String(err)));
   };
   $("importFile").onchange = async (e) => {
     const f = e.target.files && e.target.files[0];
