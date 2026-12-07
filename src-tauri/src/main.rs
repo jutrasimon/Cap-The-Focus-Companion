@@ -639,6 +639,8 @@ impl Data {
             "browsers": self.ext_connected(now).iter().map(|b| json!({ "name": b, "version": self.ext_ver.get(b).cloned().unwrap_or_default() })).collect::<Vec<_>>(),
             "ext_version": env!("CAP_EXT_VERSION"),
             "ext_min": EXT_MIN,
+            // Après un démarrage de Cap, l'extension met jusqu'à une minute ou deux à se reconnecter : pas d'alerte d'ici là
+            "ext_grace": now.saturating_sub(*CAP_START.get_or_init(now_ms)) < 150_000,
             "ext": self.ext_connected(now),
             "next": self.next_reminder(now),
             "missed": self.missed_streak,
@@ -1889,6 +1891,8 @@ fn open_data_folder(st: State<S>) {
     }
 }
 
+/// Démarrage de Cap
+static CAP_START: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
 /// Moment du dernier changement de mode
 static MODE_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static IMPORTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -2646,6 +2650,7 @@ fn main() {
         clog!("relance après blocage"); // i18n-ok
     }
     clog!("==== Cap {} démarre", env!("CARGO_PKG_VERSION"));
+    let _ = CAP_START.set(now_ms());
     start_watchdog();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {

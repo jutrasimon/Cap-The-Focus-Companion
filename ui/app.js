@@ -139,7 +139,7 @@ function render() {
   const ext = S.browsers || [];
   const extState = !ext.length ? "none" : ext.some(extOld) ? "old" : "ok";
   // Seule l'absence d'extension alerte : une extension ancienne bloque quand même (signalée dans les paramètres)
-  const warn = extState === "none" && !S.settings.ext_warn_off && S.settings.sites.length > 0;
+  const warn = extState === "none" && !S.ext_grace && !S.settings.ext_warn_off && S.settings.sites.length > 0;
   $("tabSites").classList.toggle("alert", warn);
   $("extWarn").classList.toggle("hidden", !warn);
   if (warn) $("extWarnTxt").textContent = t(extState === "none" ? "extw.none" : "extw.old");
