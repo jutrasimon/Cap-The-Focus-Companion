@@ -1157,7 +1157,10 @@ fn present_nudge(app: &AppHandle, n: &Nudge) {
         if let Some(w) = ensure_window(&a, "nudge") {
             let (ax, ay, aw, ah, sc) = monitor_area(&a);
             let px = |v: f64| (v * sc).round() as i32;
+            // Taille imposée selon l'échelle de l'écran d'affichage (sinon fenêtre rognée)
+            let _ = w.set_size(tauri::PhysicalSize::new(px(NUDGE_SIZE.0) as u32, px(NUDGE_SIZE.1) as u32));
             let _ = w.set_position(PhysicalPosition::new(ax + aw - px(NUDGE_SIZE.0) - px(14.0), ay + ah - px(NUDGE_SIZE.1) - px(14.0)));
+            clog!("rappel affiché : échelle {sc}, zone {ax},{ay} {aw}x{ah}"); // i18n-ok
             if existed {
                 let _ = a.emit_to("nudge", "nudge", &n);
             }
@@ -1178,9 +1181,9 @@ fn present_stack(app: &AppHandle, pending: Vec<Pending>) {
         if let Some(w) = ensure_window(&a, "stack") {
             let rows = pending.len().min(STACK_MAX) as f64 + if pending.len() > STACK_MAX { 0.6 } else { 0.0 };
             let h = 16.0 + rows * STACK_ROW;
-            let _ = w.set_size(tauri::LogicalSize::new(STACK_W, h));
             let (ax, ay, aw, ah, sc) = monitor_area(&a);
             let px = |v: f64| (v * sc).round() as i32;
+            let _ = w.set_size(tauri::PhysicalSize::new(px(STACK_W) as u32, px(h) as u32));
             let _ = w.set_position(PhysicalPosition::new(ax + aw - px(STACK_W) - px(14.0), ay + ah - px(NUDGE_SIZE.1) - px(h) - px(10.0)));
             if existed {
                 let _ = a.emit_to("stack", "stack", &pending);
