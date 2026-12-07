@@ -37,7 +37,7 @@ function present(n) {
   if (!n) return;
   invoke("get_state").then((S) => { L = S.i18n || L; }).catch(() => {});
   cur = n; closing = false;
-  document.body.classList.toggle("ok", n.kind === "done" || n.kind === "break_done" || n.icon === "eyes");
+  document.body.classList.toggle("ok", n.kind === "done" || n.kind === "break_done");
   document.body.classList.toggle("done", n.kind === "done");
   $("title").textContent = n.title;
   $("body").textContent = n.body;
