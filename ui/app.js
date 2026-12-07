@@ -615,7 +615,16 @@ function bind() {
       return invoke("set_mode", { mode: "mini" });
     }
     lastDown = now; lastX = e.screenX; lastY = e.screenY;
-    invoke("start_drag");
+    // Le déplacement ne démarre que si la souris bouge, bouton enfoncé : un double-clic ne lance plus de
+    // déplacement (qui avalait le second clic ou rouvrait la fenêtre après coup).
+    const move = (m) => {
+      if (Math.hypot(m.screenX - lastX, m.screenY - lastY) < 4) return;
+      stop();
+      if (m.buttons & 1) invoke("start_drag");
+    };
+    const stop = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", stop); };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", stop);
   });
   $("closeBtn").onclick = () => invoke("set_mode", { mode: "closed" });
   $("gearBtn").onclick = () => showTab(tab === "settings" ? lastTab : "settings");

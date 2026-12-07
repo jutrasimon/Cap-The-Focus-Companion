@@ -811,6 +811,10 @@ fn ensure_window(app: &AppHandle, label: &str) -> Option<WebviewWindow> {
                 if min && mode == "full" {
                     clog!("réduite par Windows : bulle"); // i18n-ok
                     set_mode_inner(&app2, &sh, "mini");
+                } else if !min && mode == "mini" && w2.is_visible().unwrap_or(false) && now_ms().saturating_sub(MODE_AT.load(std::sync::atomic::Ordering::Relaxed)) < 1500 {
+                    // Juste après le passage en bulle : ce n'est pas un clic sur la barre des tâches, on reste en bulle
+                    clog!("restaurée juste après la réduction : réduite de nouveau"); // i18n-ok
+                    let _ = w2.minimize();
                 } else if !min && mode == "mini" && w2.is_visible().unwrap_or(false) {
                     clog!("rouverte depuis la barre des tâches"); // i18n-ok
                     set_mode_inner(&app2, &sh, "full");
@@ -989,6 +993,7 @@ fn set_mode_inner(app: &AppHandle, sh: &Shared, mode: &str) {
         _ => "full",
     };
     clog!("mode {mode}");
+    MODE_AT.store(now_ms(), std::sync::atomic::Ordering::Relaxed);
     {
         let mut d = sh.d.lock().unwrap();
         d.settings.mode = mode.into();
@@ -1879,6 +1884,8 @@ fn open_data_folder(st: State<S>) {
     }
 }
 
+/// Moment du dernier changement de mode
+static MODE_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static IMPORTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Exporte tout (réglages, dossiers, sites, rappels, stats) dans un seul fichier .cap sur le Bureau,
