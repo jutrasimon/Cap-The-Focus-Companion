@@ -542,6 +542,7 @@ span.actif:hover { background: rgba(255,255,255,.06); }
 .postit.lost { filter: none; opacity: .55; }
 .postit .ghost { color: var(--faint); }
 
-/* Boutons d'un titre de section regroupés juste après le titre */
+/* Boutons d'un titre de section regroupés à droite */
 .sec-t.grouped span { flex: none; }
 .sec-t.grouped .icon-btn.sm { margin: 0; }
+.sec-t.grouped span + .icon-btn.sm { margin-left: auto; }
