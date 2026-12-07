@@ -36,7 +36,7 @@ const NOSTEP = [3, 6, 12, 24, 48, 72, 168];
 const hoursTxt = (h) => (h < 48 ? t("fmt.lifeHours", { n: h }) : t("fmt.lifeDays", { n: Math.round(h / 24) }));
 let updErr = "";
 let focusDossier = null; // dossier dont une étape vient d'être cochée : on y revient pour écrire la suivante
-let guideOpen = null; // null : automatique
+let guideOpen = false; // guide de l'extension : fermé par défaut
 let tab = "dossiers", lastTab = "dossiers";
 let hadSession = false;
 let minutes = 25, primed = false;
@@ -465,7 +465,7 @@ function renderSettings() {
   const ab = S.about;
   if (!ab) return;
   const list = S.browsers || ab.browsers || [];
-  $("extGuide").classList.toggle("hidden", !(guideOpen ?? list.length === 0));
+  $("extGuide").classList.toggle("hidden", !guideOpen);
   setHTML($("browserList"), list.length ? list.map((b) => {
     const old = b.version !== (S.ext_version || ab.ext_version); // une extension sans version est forcément ancienne
     return `<div class="row"><b>${esc(BNAME[b.name] || b.name)}</b><span class="muted">${esc(b.version || "?")}</span>
@@ -835,7 +835,7 @@ function bind() {
   $("extWarnFix").onclick = () => { guideOpen = true; showTab("settings"); renderSettings(); $("extGuide").scrollIntoView({ block: "center" }); };
   $("extWarnOff").onclick = () => saveSettings((c) => (c.ext_warn_off = true));
   // Guide d'installation de l'extension : ouvert d'office tant qu'aucun navigateur n'est connecté
-  $("extHelp").onclick = () => { guideOpen = !(guideOpen ?? !$("extGuide").classList.contains("hidden")); renderSettings(); };
+  $("extHelp").onclick = () => { guideOpen = !guideOpen; renderSettings(); };
   document.querySelectorAll("#extGuide [data-copy]").forEach((b) => (b.textContent = b.dataset.copy));
   $("extGuide").onclick = async (e) => {
     const b = e.target.closest(".chip");
