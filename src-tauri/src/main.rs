@@ -930,16 +930,9 @@ fn apply_mode_now(app: &AppHandle, mode: &str, focus: bool) {
         None => monitor_area(app),
     };
     let px = |v: f64| (v * sc).round() as i32;
-    let size = |label: &str, d: (f64, f64)| {
-        app.get_webview_window(label)
-            // Fenêtre réduite : Windows renvoie une taille factice, on prend la taille prévue
-            .filter(|w| !w.is_minimized().unwrap_or(false))
-            .and_then(|w| w.outer_size().ok())
-            .filter(|s| s.width > 0)
-            .map(|s| (s.width as i32, s.height as i32))
-            .unwrap_or((px(d.0), px(d.1)))
-    };
-    let ((mw, mh), (bw, _)) = (size("main", MAIN_SIZE), size("mini", MINI_SIZE));
+    // Tailles voulues sur CET écran. Elles sont imposées à chaque affichage : une fenêtre créée sur un
+    // écran puis placée sur un autre d'échelle différente gardait sa taille d'origine (bulle rognée).
+    let ((mw, mh), (bw, bh)) = ((px(MAIN_SIZE.0), px(MAIN_SIZE.1)), (px(MINI_SIZE.0), px(MINI_SIZE.1)));
     // Marges transparentes : carte à 10 px du bord de la fenêtre, bulle à 6 px.
     let d4 = px(4.0);
     let main_pos = saved_main.unwrap_or((ax + aw - mw - px(14.0), ay + ah - mh - px(14.0)));
@@ -949,6 +942,7 @@ fn apply_mode_now(app: &AppHandle, mode: &str, focus: bool) {
             let (mx, my) = main_pos;
             if let Some(b) = ensure_window(app, "mini") {
                 let _ = b.set_position(PhysicalPosition::new(mx + mw - bw - d4, my + d4));
+                let _ = b.set_size(tauri::PhysicalSize::new(bw as u32, bh as u32));
                 show_window(&b);
             }
             // Fenêtre principale réduite (pas cachée) : Cap reste dans la barre des tâches
@@ -978,6 +972,7 @@ fn apply_mode_now(app: &AppHandle, mode: &str, focus: bool) {
                     let _ = w.unminimize();
                 }
                 let _ = w.set_position(PhysicalPosition::new(mx, my));
+                let _ = w.set_size(tauri::PhysicalSize::new(mw as u32, mh as u32));
                 show_window(&w);
                 if focus {
                     let _ = w.set_focus();
