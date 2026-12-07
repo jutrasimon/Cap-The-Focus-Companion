@@ -26,4 +26,5 @@
 ## Publier
 - `python scripts/bump.py X.Y.Z`, puis un commit dont le message commence par `vX.Y.Z` sur `main`.
 - L'extension a sa propre version : `bump.py` ne la change que si ses fichiers ont changé (`scripts/ext.lock`). Ne jamais la modifier à la main.
+- Cap ne signale une extension que si elle est sous `EXT_MIN` (main.rs). Relever `EXT_MIN` seulement quand Cap dépend d'un changement de l'extension.
 - Tester avec de vrais clics (Playwright) : un clic simulé en JS ne donne pas le focus et masque des bogues.

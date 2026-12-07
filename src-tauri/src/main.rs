@@ -638,6 +638,7 @@ impl Data {
             "gauges": self.gauges_json(now),
             "browsers": self.ext_connected(now).iter().map(|b| json!({ "name": b, "version": self.ext_ver.get(b).cloned().unwrap_or_default() })).collect::<Vec<_>>(),
             "ext_version": env!("CAP_EXT_VERSION"),
+            "ext_min": EXT_MIN,
             "ext": self.ext_connected(now),
             "next": self.next_reminder(now),
             "missed": self.missed_streak,
@@ -717,6 +718,10 @@ impl Data {
 
 // Fenêtres créées à la demande et détruites quand elles disparaissent :
 // une fenêtre cachée garderait son moteur d'affichage en mémoire.
+/// Plus ancienne extension encore compatible avec ce Cap. Une extension plus ancienne est signalée ;
+/// une extension plus récente ou égale fonctionne, même si Cap en livre une plus neuve.
+/// À relever seulement quand Cap a besoin d'un changement de l'extension.
+const EXT_MIN: &str = "1.9.0";
 const MAIN_SIZE: (f64, f64) = (400.0, 604.0);
 const MINI_SIZE: (f64, f64) = (250.0, 56.0);
 const NUDGE_SIZE: (f64, f64) = (360.0, 150.0);

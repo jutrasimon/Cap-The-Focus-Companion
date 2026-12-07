@@ -36,6 +36,10 @@ const NOSTEP = [3, 6, 12, 24, 48, 72, 168];
 const hoursTxt = (h) => (h < 48 ? t("fmt.lifeHours", { n: h }) : t("fmt.lifeDays", { n: Math.round(h / 24) }));
 let updErr = "";
 let focusDossier = null; // dossier dont une étape vient d'être cochée : on y revient pour écrire la suivante
+// Extension trop ancienne : seulement sous la version minimale compatible, pas à chaque version de Cap
+const verNum = (v) => String(v || "0").split(".").map((x) => parseInt(x, 10) || 0);
+const verLt = (a, b) => { const [x, y] = [verNum(a), verNum(b)]; for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
+const extOld = (b) => !b.version || verLt(b.version, S.ext_min || "0");
 let guideOpen = false; // guide de l'extension : fermé par défaut
 let tab = "dossiers", lastTab = "dossiers";
 let hadSession = false;
@@ -133,7 +137,7 @@ function render() {
   $("tabRappels").classList.toggle("alert", !S.settings.reminders_on);
   // Extension absente ou ancienne : les sites ne sont pas (bien) bloqués. Signalé sur l'onglet Sites, ignorable.
   const ext = S.browsers || [];
-  const extState = !ext.length ? "none" : ext.some((b) => b.version !== S.ext_version) ? "old" : "ok";
+  const extState = !ext.length ? "none" : ext.some(extOld) ? "old" : "ok";
   // Seule l'absence d'extension alerte : une extension ancienne bloque quand même (signalée dans les paramètres)
   const warn = extState === "none" && !S.settings.ext_warn_off && S.settings.sites.length > 0;
   $("tabSites").classList.toggle("alert", warn);
@@ -467,9 +471,9 @@ function renderSettings() {
   const list = S.browsers || ab.browsers || [];
   $("extGuide").classList.toggle("hidden", !guideOpen);
   setHTML($("browserList"), list.length ? list.map((b) => {
-    const old = b.version !== (S.ext_version || ab.ext_version); // une extension sans version est forcément ancienne
+    const old = extOld(b); // trop ancienne pour ce Cap (une extension sans version l'est forcément)
     return `<div class="row"><b>${esc(BNAME[b.name] || b.name)}</b><span class="muted">${esc(b.version || "?")}</span>
-      <span class="${old ? "warn" : "okc"}" title="${old ? esc(t("set.extOld", { v: b.version || t("set.extOldName"), n: ab.ext_version })) : t("set.upToDate")}">${old ? I.repeat : I.check}</span></div>`;
+      <span class="${old ? "warn" : "okc"}" title="${old ? esc(t("set.extOld", { v: b.version || t("set.extOldName"), n: S.ext_version || ab.ext_version })) : t("set.upToDate")}">${old ? I.repeat : I.check}</span></div>`;
   }).join("") : `<div class="row"><b class="muted">${t("set.noBrowser")}</b></div>`);
   setHTML($("about"), `
     <div class="ab"><span>${t("set.version")}</span><b>${esc(ab.version)}</b></div>
