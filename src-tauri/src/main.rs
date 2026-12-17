@@ -927,6 +927,35 @@ fn apply_mode(app: &AppHandle, mode: &str, focus: bool) {
     let _ = app.run_on_main_thread(move || apply_mode_now(&a, &m, focus));
 }
 
+/// Place et dimensionne une fenêtre, puis vérifie 300 ms plus tard qu'elle y est restée.
+/// En changeant d'écran (échelles différentes), Windows peut la redimensionner et la déplacer
+/// après coup : on la remet alors à sa place, et on le note.
+fn place_window(w: &WebviewWindow, pos: (i32, i32), size: (i32, i32)) {
+    let set = |w: &WebviewWindow| {
+        let _ = w.set_position(PhysicalPosition::new(pos.0, pos.1));
+        let _ = w.set_size(tauri::PhysicalSize::new(size.0 as u32, size.1 as u32));
+        let _ = w.set_position(PhysicalPosition::new(pos.0, pos.1));
+    };
+    set(w);
+    let (w2, app) = (w.clone(), w.app_handle().clone());
+    thread::spawn(move || {
+        thread::sleep(Duration::from_millis(300));
+        let _ = app.run_on_main_thread(move || {
+            if !w2.is_visible().unwrap_or(false) || w2.is_minimized().unwrap_or(false) {
+                return;
+            }
+            let p = w2.outer_position().map(|p| (p.x, p.y)).unwrap_or(pos);
+            let sz = w2.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or(size);
+            if p != pos || sz != size {
+                clog!("fenêtre {} déplacée par Windows : {},{} {}x{} au lieu de {},{} {}x{} ; remise en place", w2.label(), p.0, p.1, sz.0, sz.1, pos.0, pos.1, size.0, size.1); // i18n-ok
+                let _ = w2.set_position(PhysicalPosition::new(pos.0, pos.1));
+                let _ = w2.set_size(tauri::PhysicalSize::new(size.0 as u32, size.1 as u32));
+                let _ = w2.set_position(PhysicalPosition::new(pos.0, pos.1));
+            }
+        });
+    });
+}
+
 fn apply_mode_now(app: &AppHandle, mode: &str, focus: bool) {
     let visible_pos = |label: &str| {
         app.get_webview_window(label)
@@ -952,9 +981,9 @@ fn apply_mode_now(app: &AppHandle, mode: &str, focus: bool) {
         "mini" => {
             let (mx, my) = main_pos;
             if let Some(b) = ensure_window(app, "mini") {
-                let _ = b.set_position(PhysicalPosition::new(mx + mw - bw - d4, my + d4));
-                let _ = b.set_size(tauri::PhysicalSize::new(bw as u32, bh as u32));
+                place_window(&b, (mx + mw - bw - d4, my + d4), (bw, bh));
                 show_window(&b);
+                clog!("bulle en {},{} (fenêtre en {mx},{my}) sur l'écran {ax},{ay} {aw}x{ah}", mx + mw - bw - d4, my + d4); // i18n-ok
             }
             // Fenêtre principale réduite (pas cachée) : Cap reste dans la barre des tâches
             if let Some(w) = ensure_window(app, "main") {
@@ -982,8 +1011,7 @@ fn apply_mode_now(app: &AppHandle, mode: &str, focus: bool) {
                 if w.is_minimized().unwrap_or(false) {
                     let _ = w.unminimize();
                 }
-                let _ = w.set_position(PhysicalPosition::new(mx, my));
-                let _ = w.set_size(tauri::PhysicalSize::new(mw as u32, mh as u32));
+                place_window(&w, (mx, my), (mw, mh));
                 show_window(&w);
                 if focus {
                     let _ = w.set_focus();
